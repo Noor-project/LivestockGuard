@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1017444870462",
+    "project_id": "livestockguard-2a431",
+    "storage_bucket": "livestockguard-2a431.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1017444870462:android:3608628eaf4115b134a46f",
+        "android_client_info": {
+          "package_name": "com.ntu.livestock_guard"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1017444870462-jc600q6ul99mgtindsmhhs8e6bgd0v38.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ntu.livestock_guard",
+            "certificate_hash": "687892e2bfb4bc467d00748112cbed1492dd7314"
+          }
+        },
+        {
+          "client_id": "1017444870462-h04u9q3ua3afgr51loi8t2pv8nl14ic5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCnf4VqoTnQSEN60uNdV_bgpobH85hE64"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1017444870462-h04u9q3ua3afgr51loi8t2pv8nl14ic5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

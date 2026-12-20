@@ -1,0 +1,179 @@
+{
+  "@@locale": "en",
+  "appTitle": "LivestockGuard",
+  "welcomeBack": "Welcome back",
+  "loginSubtitle": "Log in to manage your farm",
+  "email": "Email",
+  "password": "Password",
+  "login": "Login",
+  "forgotPassword": "Forgot password?",
+  "createNewAccount": "Create new account",
+  "or": "or",
+  "enterValidEmail": "Enter a valid email",
+  "passwordMin": "Password must be at least 6 characters",
+  "home": "Home",
+  "animals": "Animals",
+  "reminders": "Reminders",
+  "schedule": "Schedule",
+  "profile": "Profile",
+  "farm": "Farm",
+  "location": "Location",
+  "notSet": "Not set",
+  "settings": "Settings",
+  "language": "Language",
+  "logout": "Logout",
+
+  "createAccountTitle": "Create account",
+  "registerSubtitle": "Register to start protecting your livestock",
+  "fullName": "Full name",
+  "confirmPassword": "Confirm password",
+  "enterName": "Enter your name",
+  "passwordsMismatch": "Passwords do not match",
+  "createAccount": "Create account",
+  "alreadyHaveAccount": "Already have an account?",
+
+  "phoneNumber": "Phone number",
+  "enterValidPhone": "Enter a valid phone number",
+  "verifyPhoneTitle": "Verify your phone",
+  "verifyPhoneSubtitle": "We sent a 6-digit code to {phone}",
+  "@verifyPhoneSubtitle": {
+    "placeholders": {
+      "phone": { "type": "String" }
+    }
+  },
+  "verificationCode": "Verification code",
+  "enterValidCode": "Enter the 6-digit code",
+  "verifyContinue": "Verify and continue",
+  "resendCode": "Resend code",
+  "changeNumber": "Change number",
+
+  "forgotSubtitle": "Enter your email and we will send a reset link",
+  "sendResetLink": "Send reset link",
+  "firebaseNotConnected": "Firebase not connected yet",
+
+  "farmSetupTitle": "Set up your farm",
+  "farmSetupSubtitle": "Tell us about your farm. You can edit this later.",
+  "farmName": "Farm name",
+  "locationField": "Location (city / village)",
+  "enterFarmName": "Enter your farm name",
+  "enterLocation": "Enter your location",
+  "addFarmPhoto": "Add farm photo",
+  "useGps": "Use my GPS location",
+  "saveFarm": "Save farm",
+  "photoSoon": "Photo upload coming soon",
+  "gpsSoon": "GPS location coming soon",
+
+  "greeting": "Assalam o Alaikum",
+  "quickActions": "Quick actions",
+  "needsAttention": "Needs attention today",
+  "myAnimals": "My animals",
+  "addAnimal": "Add animal",
+  "vaccines": "Vaccines",
+  "feedStock": "Feed stock",
+  "health": "Health",
+  "vaccinesDue": "Vaccines due",
+  "lowFeed": "Low feed",
+  "overdue": "Overdue",
+  "lowStock": "Low stock",
+  "comingSoon": "Coming soon",
+  "soonMessage": "{name} is coming soon",
+  "@soonMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "notifications": "Notifications",
+  "darkMode": "Dark mode",
+  "locationNotSet": "Location not set",
+
+  "sampleVaccineTitle": "Cow #12 - FMD vaccine",
+  "sampleVaccineSub": "Overdue by 3 days",
+  "sampleFeedTitle": "Wheat bran stock",
+  "sampleFeedSub": "Only 2 bags left",
+
+  "splashTagline": "Healthy animals. Prosperous farmers.",
+
+  "authWrongCredentials": "Wrong email or password",
+  "authInvalidEmail": "This email is not valid",
+  "authEmailInUse": "An account with this email already exists",
+  "authWeakPassword": "Password must be at least 6 characters",
+  "authNoInternet": "No internet connection",
+  "authTooManyTries": "Too many tries. Please wait and try again",
+  "authGenericError": "Something went wrong. Please try again",
+
+  "farmerDefault": "Farmer",
+  "myFarmDefault": "My Farm",
+
+  "farmProfile": "Farm profile",
+  "editFarm": "Edit farm",
+  "farmType": "Farm type",
+  "selectFarmType": "Select your farm type",
+  "farmTypeDairy": "Dairy",
+  "farmTypeBeef": "Beef",
+  "farmTypePoultry": "Poultry",
+  "farmTypeMixed": "Mixed",
+  "farmTypeOther": "Other",
+  "farmSize": "Farm size in acres (optional)",
+  "enterValidSize": "Enter a valid size",
+  "farmSizeValue": "{size} acres",
+  "@farmSizeValue": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "changePhoto": "Change photo",
+  "photoGallery": "Choose from gallery",
+  "photoCamera": "Take a photo",
+  "photoTooLarge": "This photo is too large. Please choose a smaller one",
+  "gpsFound": "Location found",
+  "gpsDenied": "Location permission was denied",
+  "gpsOff": "Could not get your location. Turn on GPS and try again",
+  "owner": "Owner",
+  "createdOn": "Created on",
+  "noFarmYet": "No farm yet",
+  "noFarmSub": "Add your farm to get started",
+  "addYourFarm": "Add your farm",
+  "preferences": "Preferences",
+  "checkEmailTitle": "Check your email",
+  "checkEmailBody": "We sent a password reset link to {email}. Open it to choose a new password.",
+  "@checkEmailBody": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "backToLogin": "Back to login",
+  "sendAgain": "Send again",
+
+  "verifyEmailTitle": "Verify your email",
+  "verifyEmailBody": "We sent a link to {email}. Open it to verify your account.",
+  "@verifyEmailBody": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "resendEmail": "Resend email",
+  "iHaveVerified": "I have verified",
+  "verificationSent": "Verification email sent",
+  "emailVerified": "Email verified. Thank you!",
+  "notVerifiedYet": "Not verified yet. Open the link in your email first.",
+
+  "continueWithGoogle": "Continue with Google",
+
+  "editProfile": "Edit profile",
+  "profileEditSubtitle": "Update your name and phone number",
+  "saveChanges": "Save changes",
+  "profileSaved": "Profile updated",
+  "emailReadOnly": "Email is your login and cannot be changed here",
+
+  "editProfile": "Edit profile",
+  "profileEditSubtitle": "Update your name and phone number",
+  "saveChanges": "Save changes",
+  "profileSaved": "Profile updated",
+  "emailReadOnly": "Email is your login and cannot be changed here",
+
+  "editProfile": "Edit profile",
+  "profileEditSubtitle": "Update your name and phone number",
+  "saveChanges": "Save changes",
+  "profileSaved": "Profile updated",
+  "emailReadOnly": "Email is your login and cannot be changed here"
+}
