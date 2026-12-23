@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import '../../../core/app_colors.dart';
+import '../../../core/phone_alarms.dart';
+import '../../../core/strings.dart';
+import '../../../core/ui.dart';
+
+/// Tells the farmer whether phone alerts can come, and fixes it with one tap.
+class PhoneAlarmPanel extends StatelessWidget {
+  const PhoneAlarmPanel({super.key});
+
+  Future<void> _test(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await PhoneAlarms.test();
+    showNote(messenger, S.t('test_started'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!PhoneAlarms.supported) return NoteBox(S.t('web_note'));
+    return ValueListenableBuilder<bool?>(
+      valueListenable: PhoneAlarms.allowed,
+      builder: (context, allowed, _) {
+        if (allowed == null) return const SizedBox.shrink();
+        if (!allowed) {
+          return Column(children: [
+            NoteBox(S.t('alarm_off'),
+                icon: Icons.notifications_off_outlined, color: AppColors.riskText, background: AppColors.riskTint, strong: true),
+            const SizedBox(height: 10),
+            SaveButton(saving: false, onPressed: PhoneAlarms.ask, label: S.t('alarm_allow')),
+          ]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          NoteBox(S.t('phone_ok'), icon: Icons.check_circle, color: AppColors.healthyText, background: AppColors.healthyTint),
+          if (PhoneAlarms.strictBattery) ...[
+            const SizedBox(height: 10),
+            NoteBox(S.t('battery_tip'), icon: Icons.battery_alert),
+            TextButton.icon(
+              onPressed: PhoneAlarms.openSettings,
+              icon: const Icon(Icons.settings_outlined),
+              label: Text(S.t('phone_settings')),
+            ),
+          ],
+          TextButton.icon(
+              onPressed: () => _test(context), icon: const Icon(Icons.notifications_active_outlined), label: Text(S.t('test_btn'))),
+        ]);
+      },
+    );
+  }
+}

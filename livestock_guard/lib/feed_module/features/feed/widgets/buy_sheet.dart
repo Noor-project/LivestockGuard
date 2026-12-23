@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import '../../../core/app_colors.dart';
+import '../../../core/strings.dart';
+import '../../../core/ui.dart';
+import '../feed_constants.dart';
+import '../feed_item.dart';
+import '../feed_service.dart';
+import '../feed_store.dart';
+import '../feed_text.dart';
+import 'bag_weight.dart';
+import 'picture.dart';
+
+/// The farmer writes how much he REALLY bought. Nothing is filled in for him:
+/// only this number goes into the stock, and the alerts follow the new stock.
+Future<void> showBuySheet(BuildContext context, FeedItem item) => openSheet<void>(context, _BuySheet(item: item));
+
+class _BuySheet extends StatefulWidget {
+  final FeedItem item;
+  const _BuySheet({required this.item});
+  @override
+  State<_BuySheet> createState() => _BuySheetState();
+}
+
+class _BuySheetState extends State<_BuySheet> {
+  final _qty = TextEditingController();
+  final _price = TextEditingController();
+  late double _kg = _startKg(); // weight of one bag of THIS purchase
+  bool _saving = false;
+  String? _error;
+
+  /// Bags weigh the same as last time, until the farmer says otherwise.
+  double _startKg() {
+    final last = FeedStore.instance.lastPurchase(widget.item.id);
+    final same = last != null && last.boughtKg > 0 && last.boughtUnit == widget.item.unit;
+    return same ? last.boughtKg : widget.item.kgPerUnit;
+  }
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  void _step(int by) {
+    final v = parseNum(_qty.text) + by;
+    setState(() {
+      _qty.text = v > 0 ? fmtNum(v) : '';
+      _error = null;
+    });
+  }
+
+  Future<void> _save() async {
+    final q = parseNum(_qty.text);
+    if (q <= 0 || _kg <= 0) {
+      setState(() => _error = q <= 0 ? S.t('enter_number') : null);
+      return;
+    }
+    final f = widget.item;
+    final result = f.afterBuying(q, _kg, DateTime.now());
+    final text = [
+      S.f('buy_saved', {'q': fmtQty(q, f.unit), 'f': f.name}),
+      if (result.days != null) S.f('after_days', {'d': result.days!}),
+    ].join(' ');
+    setState(() => _saving = true);
+    final ok = await runSave(
+      context,
+      () => FeedService.instance.buy(f, q, kgOfOne: _kg, priceOfOne: parseNum(_price.text)),
+      done: text,
+    );
+    if (!mounted) return;
+    ok ? Navigator.pop(context) : setState(() => _saving = false);
+  }
+
+  Widget _round(IconData icon, VoidCallback? onTap, String label) => IconButton.filled(
+        tooltip: label,
+        iconSize: 28,
+        style: IconButton.styleFrom(
+            backgroundColor: AppColors.primary, foregroundColor: Colors.white, minimumSize: const Size(52, 52)),
+        icon: Icon(icon),
+        onPressed: onTap,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.item;
+    final now = DateTime.now();
+    final unit = S.t(f.unit);
+    final q = parseNum(_qty.text), price = parseNum(_price.text);
+    final advice = _kg > 0 ? f.buyAmount(now, kgOfOne: _kg) : 0.0;
+    return SheetBody(title: '${f.name}: ${S.t('how_much')}', children: [
+      Row(children: [
+        Picture(f.kind, size: 64),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text('${S.t('in_stock')}: ${fmtStock(f, now)}', style: Theme.of(context).textTheme.titleMedium),
+        ),
+      ]),
+      const SizedBox(height: 16),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _round(Icons.remove, q > 0 ? () => _step(-1) : null, S.t('one_less')),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextField(
+            controller: _qty,
+            keyboardType: kNumberKeyboard,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+            onChanged: (_) => setState(() => _error = null),
+            decoration: InputDecoration(hintText: '0', suffixText: unit, errorText: _error),
+          ),
+        ),
+        const SizedBox(width: 10),
+        _round(Icons.add, () => _step(1), S.t('one_more')),
+      ]),
+      if (advice > 0) ...[
+        const SizedBox(height: 8),
+        Text(S.f('buy_tip', {'q': fmtQty(advice, f.unit), 'd': kTargetDays}), style: Theme.of(context).textTheme.bodySmall),
+      ],
+      if (hasOwnWeight(f.unit)) ...[
+        const SizedBox(height: 16),
+        BagWeight(unit: f.unit, kg: _kg, onChanged: (v) => setState(() => _kg = v)),
+      ],
+      const SizedBox(height: 16),
+      TextField(
+        controller: _price,
+        keyboardType: kNumberKeyboard,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(labelText: S.f('price_of_one', {'u': unit}), prefixText: '${S.t('rs')} '),
+      ),
+      if (q > 0 && _kg > 0) ...[const SizedBox(height: 16), _result(f, q, price, now)],
+      const SizedBox(height: 16),
+      SaveButton(
+        saving: _saving,
+        onPressed: _save,
+        label: q > 0 ? S.f('buy_save', {'q': fmtQty(q, f.unit)}) : S.t('bought_btn'),
+      ),
+    ]);
+  }
+
+  /// What this purchase really changes, before it is saved.
+  Widget _result(FeedItem f, double q, double price, DateTime now) {
+    final r = f.afterBuying(q, _kg, now);
+    final days = r.days;
+    final low = days != null && days <= f.warnDays;
+    return NoteBox(
+      [
+        if (hasOwnWeight(f.unit)) '${fmtQty(q, f.unit)} × ${fmtNum(_kg)} ${S.t('kg')} = ${fmtKg(q * _kg)}',
+        S.f('after_buy', {'q': fmtAmount(r.stock, f)}),
+        if (days != null) S.f('after_days', {'d': days}),
+        if (days != null) low ? S.t('still_low') : S.f('next_alert', {'d': days - f.warnDays}),
+        if (price > 0) '${S.t('total')}: ${fmtMoney(price * q)}',
+      ].join('\n'),
+      icon: low ? Icons.warning_amber_rounded : Icons.check_circle,
+      color: low ? AppColors.riskText : AppColors.healthyText,
+      background: low ? AppColors.riskTint : AppColors.healthyTint,
+    );
+  }
+}
