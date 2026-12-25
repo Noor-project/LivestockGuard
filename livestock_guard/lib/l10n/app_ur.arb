@@ -22,7 +22,6 @@
   "settings": "سیٹنگز",
   "language": "زبان",
   "logout": "لاگ آؤٹ",
-
   "createAccountTitle": "اکاؤنٹ بنائیں",
   "registerSubtitle": "اپنے مویشیوں کی حفاظت شروع کرنے کے لیے رجسٹر کریں",
   "fullName": "پورا نام",
@@ -31,21 +30,25 @@
   "passwordsMismatch": "پاس ورڈ میل نہیں کھاتے",
   "createAccount": "اکاؤنٹ بنائیں",
   "alreadyHaveAccount": "پہلے سے اکاؤنٹ ہے؟",
-
   "phoneNumber": "فون نمبر",
   "enterValidPhone": "درست فون نمبر درج کریں",
-  "verifyPhoneTitle": "اپنے فون کی تصدیق کریں",
+  "verifyPhoneTitle": "اپنے فون نمبر کی تصدیق کریں",
   "verifyPhoneSubtitle": "ہم نے {phone} پر 6 ہندسوں کا کوڈ بھیجا ہے",
+  "@verifyPhoneSubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "verificationCode": "تصدیقی کوڈ",
   "enterValidCode": "6 ہندسوں کا کوڈ درج کریں",
-  "verifyContinue": "تصدیق کریں اور جاری رکھیں",
+  "verifyContinue": "تصدیق کر کے جاری رکھیں",
   "resendCode": "کوڈ دوبارہ بھیجیں",
   "changeNumber": "نمبر تبدیل کریں",
-
   "forgotSubtitle": "اپنی ای میل درج کریں، ہم ری سیٹ لنک بھیج دیں گے",
   "sendResetLink": "ری سیٹ لنک بھیجیں",
   "firebaseNotConnected": "فائر بیس ابھی منسلک نہیں ہے",
-
   "farmSetupTitle": "اپنا فارم ترتیب دیں",
   "farmSetupSubtitle": "ہمیں اپنے فارم کے بارے میں بتائیں۔ آپ اسے بعد میں تبدیل کر سکتے ہیں۔",
   "farmName": "فارم کا نام",
@@ -57,7 +60,6 @@
   "saveFarm": "فارم محفوظ کریں",
   "photoSoon": "تصویر اپ لوڈ جلد آ رہی ہے",
   "gpsSoon": "جی پی ایس لوکیشن جلد آ رہی ہے",
-
   "greeting": "السلام علیکم",
   "quickActions": "فوری اقدامات",
   "needsAttention": "آج توجہ درکار ہے",
@@ -72,47 +74,56 @@
   "lowStock": "ذخیرہ کم",
   "comingSoon": "جلد آ رہا ہے",
   "soonMessage": "{name} جلد آ رہا ہے",
+  "@soonMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "notifications": "اطلاعات",
   "darkMode": "ڈارک موڈ",
   "locationNotSet": "مقام مقرر نہیں",
-
   "sampleVaccineTitle": "گائے #12 - منہ کھر ویکسین",
   "sampleVaccineSub": "3 دن کی تاخیر",
   "sampleFeedTitle": "گندم کا چوکر",
   "sampleFeedSub": "صرف 2 بوریاں باقی",
-
-  "splashTagline": "صحت مند جانور، خوشحال کسان",
-
+  "splashTagline": "صحت مند جانور، خوشحال کسان۔",
   "authWrongCredentials": "ای میل یا پاس ورڈ غلط ہے",
-  "authInvalidEmail": "ای میل درست نہیں ہے",
-  "authEmailInUse": "اس ای میل سے اکاؤنٹ پہلے سے موجود ہے",
+  "authInvalidEmail": "یہ ای میل درست نہیں ہے",
+  "authEmailInUse": "اس ای میل سے پہلے ہی ایک اکاؤنٹ موجود ہے",
   "authWeakPassword": "پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے",
-  "authNoInternet": "انٹرنیٹ کنکشن نہیں ہے",
-  "authTooManyTries": "بہت زیادہ کوششیں۔ کچھ دیر بعد دوبارہ کوشش کریں",
-  "authGenericError": "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں",
-
+  "authNoInternet": "انٹرنیٹ کنکشن موجود نہیں",
+  "authTooManyTries": "بہت زیادہ کوششیں ہو گئیں۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں",
+  "authGenericError": "کچھ غلط ہو گیا۔ براہِ کرم دوبارہ کوشش کریں",
   "farmerDefault": "کسان",
   "myFarmDefault": "میرا فارم",
-
-  "farmProfile": "فارم پروفائل",
+  "farmProfile": "فارم کی پروفائل",
   "editFarm": "فارم میں ترمیم کریں",
   "farmType": "فارم کی قسم",
   "selectFarmType": "اپنے فارم کی قسم منتخب کریں",
   "farmTypeDairy": "ڈیری",
-  "farmTypeBeef": "گوشت",
+  "farmTypeBeef": "گوشت والے مویشی",
   "farmTypePoultry": "پولٹری",
   "farmTypeMixed": "مخلوط",
   "farmTypeOther": "دیگر",
   "farmSize": "فارم کا رقبہ ایکڑ میں (اختیاری)",
   "enterValidSize": "درست رقبہ درج کریں",
   "farmSizeValue": "{size} ایکڑ",
+  "@farmSizeValue": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "changePhoto": "تصویر تبدیل کریں",
   "photoGallery": "گیلری سے منتخب کریں",
-  "photoCamera": "تصویر کھینچیں",
-  "photoTooLarge": "یہ تصویر بہت بڑی ہے۔ چھوٹی تصویر منتخب کریں",
+  "photoCamera": "تصویر لیں",
+  "photoTooLarge": "یہ تصویر بہت بڑی ہے۔ براہِ کرم چھوٹی تصویر منتخب کریں",
   "gpsFound": "مقام مل گیا",
-  "gpsDenied": "مقام کی اجازت نہیں دی گئی",
-  "gpsOff": "آپ کا مقام نہیں مل سکا۔ جی پی ایس آن کریں اور دوبارہ کوشش کریں",
+  "gpsDenied": "لوکیشن کی اجازت نہیں دی گئی",
+  "gpsOff": "آپ کا مقام معلوم نہیں ہو سکا۔ جی پی ایس آن کر کے دوبارہ کوشش کریں",
   "owner": "مالک",
   "createdOn": "بنانے کی تاریخ",
   "noFarmYet": "ابھی کوئی فارم نہیں",
@@ -121,28 +132,271 @@
   "preferences": "ترجیحات",
   "checkEmailTitle": "اپنی ای میل چیک کریں",
   "checkEmailBody": "ہم نے {email} پر پاس ورڈ ری سیٹ لنک بھیجا ہے۔ نیا پاس ورڈ منتخب کرنے کے لیے اسے کھولیں۔",
+  "@checkEmailBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "backToLogin": "لاگ اِن پر واپس جائیں",
   "sendAgain": "دوبارہ بھیجیں",
-
   "verifyEmailTitle": "اپنی ای میل کی تصدیق کریں",
   "verifyEmailBody": "ہم نے {email} پر ایک لنک بھیجا ہے۔ اپنے اکاؤنٹ کی تصدیق کے لیے اسے کھولیں۔",
+  "@verifyEmailBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "resendEmail": "ای میل دوبارہ بھیجیں",
-  "iHaveVerified": "میں نے تصدیق کر لی",
+  "iHaveVerified": "میں نے تصدیق کر لی ہے",
   "verificationSent": "تصدیقی ای میل بھیج دی گئی",
   "emailVerified": "ای میل کی تصدیق ہو گئی۔ شکریہ!",
-  "notVerifiedYet": "ابھی تصدیق نہیں ہوئی۔ پہلے اپنی ای میل میں لنک کھولیں۔",
-
-  "continueWithGoogle": "گوگل کے ساتھ جاری رکھیں",
-
+  "notVerifiedYet": "ابھی تصدیق نہیں ہوئی۔ پہلے اپنی ای میل میں موجود لنک کھولیں۔",
+  "continueWithGoogle": "Google کے ساتھ جاری رکھیں",
   "editProfile": "پروفائل میں ترمیم کریں",
-  "profileEditSubtitle": "اپنا نام اور فون نمبر اپ ڈیٹ کریں",
+  "profileEditSubtitle": "اپنا نام اور فون نمبر اپڈیٹ کریں",
   "saveChanges": "تبدیلیاں محفوظ کریں",
-  "profileSaved": "پروفائل اپ ڈیٹ ہو گئی",
-  "emailReadOnly": "ای میل آپ کا لاگ اِن ہے، یہاں تبدیل نہیں ہو سکتی",
-
-  "editProfile": "پروفائل میں ترمیم کریں",
-  "profileEditSubtitle": "اپنا نام اور فون نمبر اپ ڈیٹ کریں",
-  "saveChanges": "تبدیلیاں محفوظ کریں",
-  "profileSaved": "پروفائل اپ ڈیٹ ہو گئی",
-  "emailReadOnly": "ای میل آپ کا لاگ اِن ہے، یہاں تبدیل نہیں ہو سکتی"
+  "profileSaved": "پروفائل اپڈیٹ ہو گئی",
+  "emailReadOnly": "ای میل آپ کا لاگ اِن ہے، اسے یہاں تبدیل نہیں کیا جا سکتا",
+  "animalDetails": "جانور کی تفصیلات",
+  "animalName": "جانور کا نام",
+  "tagNumber": "ٹیگ نمبر",
+  "tagLabel": "ٹیگ نمبر",
+  "species": "جانور کی قسم",
+  "animalType": "جانور کی قسم",
+  "cattle": "گائے",
+  "buffaloes": "بھینسیں",
+  "goats": "بکریاں",
+  "breed": "نسل",
+  "sex": "جنس",
+  "male": "نر",
+  "female": "مادہ",
+  "dateOfBirth": "تاریخ پیدائش",
+  "age": "عمر",
+  "notProvided": "درج نہیں کیا گیا",
+  "invalidDate": "غلط تاریخ",
+  "lessThanOneMonth": "ایک ماہ سے کم",
+  "month": "مہینہ",
+  "months": "مہینے",
+  "year": "سال",
+  "years": "سال",
+  "deleteAnimalQuestion": "کیا جانور کو حذف کرنا ہے؟",
+  "deleteAnimalPrompt": "کیا آپ واقعی {name} کو اپنے جانوروں کے ریکارڈ سے حذف کرنا چاہتے ہیں؟",
+  "@deleteAnimalPrompt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchAnimals": "جانور تلاش کریں",
+  "allAnimals": "تمام",
+  "noAnimalsYet": "ابھی کوئی جانور شامل نہیں کیا گیا",
+  "save": "محفوظ کریں",
+  "cancel": "منسوخ کریں",
+  "edit": "ترمیم کریں",
+  "delete": "حذف کریں",
+  "deleteAnimal": "جانور حذف کریں",
+  "deleteAnimalConfirmation": "کیا آپ واقعی اس جانور کو حذف کرنا چاہتے ہیں؟",
+  "animalAdded": "جانور کامیابی سے شامل ہو گیا",
+  "animalUpdated": "جانور کی معلومات کامیابی سے تبدیل ہو گئیں",
+  "animalDeleted": "جانور کامیابی سے حذف ہو گیا",
+  "requiredField": "یہ خانہ پُر کرنا ضروری ہے",
+  "manageLivestock": "اپنے مویشیوں کا آسانی سے انتظام کریں",
+  "animalsOnFarm": "آپ کے فارم میں {count} جانور ہیں",
+  "@animalsOnFarm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "animalOnFarm": "آپ کے فارم میں {count} جانور ہے",
+  "@animalOnFarm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNameOrTag": "نام یا ٹیگ نمبر تلاش کریں...",
+  "yourAnimals": "آپ کے جانور",
+  "found": "ملے",
+  "allCategories": "تمام جانور",
+  "noAnimalsFound": "کوئی جانور نہیں ملا",
+  "tryAnotherSearch": "کوئی دوسرا نام، ٹیگ نمبر یا قسم تلاش کریں۔",
+  "addFirstAnimalDescription": "اپنے جانور کی صحت، ویکسین اور دیگر معلومات کا انتظام شروع کرنے کے لیے پہلا جانور شامل کریں۔",
+  "tagWithNumber": "ٹیگ {tag}",
+  "@tagWithNumber": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "animalInformation": "جانور کی معلومات",
+  "addAnimalDescription": "اپنے نئے جانور کی تفصیلات درج کریں۔",
+  "addPhoto": "تصویر شامل کریں",
+  "takePhoto": "تصویر لیں",
+  "chooseFromGallery": "گیلری سے تصویر منتخب کریں",
+  "removePhoto": "تصویر ہٹائیں",
+  "unableToSelectPhoto": "تصویر منتخب نہیں ہو سکی: {error}",
+  "@unableToSelectPhoto": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "selectDateOfBirth": "تاریخِ پیدائش منتخب کریں",
+  "selectAnimalType": "جانور کی قسم منتخب کریں",
+  "selectSex": "جنس منتخب کریں",
+  "enterAnimalName": "جانور کا نام درج کریں",
+  "animalNameHint": "مثلاً بیلا",
+  "tagNumberHint": "مثلاً COW-001",
+  "enterIdentificationNumber": "شناختی نمبر درج کریں",
+  "chooseDateOfBirth": "تاریخِ پیدائش منتخب کریں",
+  "enterBreed": "نسل درج کریں",
+  "selectAnimalTypeAndSex": "براہِ کرم جانور کی قسم اور جنس منتخب کریں۔",
+  "saving": "محفوظ کیا جا رہا ہے...",
+  "saveAnimal": "جانور محفوظ کریں",
+  "vaccinationTitle": "ویکسینیشن",
+  "vaccinationSubtitle": "اپنے جانوروں کو بیماریوں سے محفوظ رکھیں",
+  "vaccinationViewStatusFor": "ویکسینیشن کی صورتحال دیکھیں",
+  "vaccinationAllAnimals": "تمام جانور",
+  "vaccinationOverdue": "مدت گزر چکی",
+  "vaccinationCompleted": "مکمل",
+  "vaccinationExtraDoses": "اضافی خوراکیں",
+  "vaccinationRecords": "ویکسینیشن کا ریکارڈ",
+  "vaccinationOverdueRecords": "مدت گزرنے والی ویکسینیشن",
+  "vaccinationCompletedRecords": "مکمل ویکسینیشن کا ریکارڈ",
+  "vaccinationExtraDoseRecords": "اضافی خوراکوں کا ریکارڈ",
+  "vaccinationRecordCount": "{count} ریکارڈ",
+  "@vaccinationRecordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vaccinationAdd": "ویکسینیشن شامل کریں",
+  "vaccinationAddAnimalFirst": "ویکسینیشن کا ریکارڈ بنانے سے پہلے جانور شامل کریں۔",
+  "vaccinationSaved": "ویکسینیشن کا ریکارڈ کامیابی سے محفوظ ہو گیا۔",
+  "vaccinationSaveError": "ویکسینیشن محفوظ نہیں ہو سکی: {error}",
+  "@vaccinationSaveError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "vaccinationMarkCompletedQuestion": "کیا ویکسینیشن کا کورس مکمل نشان زد کرنا ہے؟",
+  "vaccinationMarkCompletedConfirm": "{tag} والے جانور کی {vaccine} ویکسینیشن مکمل نشان زد کریں؟ صرف اس وقت کریں جب کورس واقعی مکمل ہو چکا ہو۔",
+  "@vaccinationMarkCompletedConfirm": {
+    "placeholders": {
+      "vaccine": {},
+      "tag": {}
+    }
+  },
+  "vaccinationMarkCompleted": "مکمل نشان زد کریں",
+  "vaccinationCourseMarkedCompleted": "ویکسینیشن کا کورس مکمل نشان زد کر دیا گیا۔",
+  "vaccinationDeleteQuestion": "ویکسینیشن کا ریکارڈ حذف کریں؟",
+  "vaccinationDeleteConfirm": "یہ ریکارڈ ویکسینیشن کی تاریخ سے حذف ہو جائے گا۔",
+  "vaccinationDelete": "حذف کریں",
+  "vaccinationDeleted": "ویکسینیشن کا ریکارڈ حذف کر دیا گیا۔",
+  "vaccinationCancel": "منسوخ کریں",
+  "vaccinationSave": "محفوظ کریں",
+  "vaccinationNotSet": "درج نہیں",
+  "vaccinationNoNextDose": "اگلی خوراک درج نہیں",
+  "vaccinationDueToday": "آج ویکسین لگنی ہے",
+  "vaccinationUpcoming": "آنے والی ویکسینیشن",
+  "vaccinationExtraDose": "اضافی خوراک",
+  "vaccinationGivenDate": "لگانے کی تاریخ: {date}",
+  "@vaccinationGivenDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "vaccinationNextDate": "اگلی خوراک: {date}",
+  "@vaccinationNextDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "vaccinationGivenBy": "ویکسین لگانے والا: {name}",
+  "@vaccinationGivenBy": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "vaccinationCourseCompleted": "کورس مکمل",
+  "vaccinationLoading": "ویکسینیشن کا ریکارڈ لوڈ ہو رہا ہے...",
+  "vaccinationLoadError": "ویکسینیشن کا ریکارڈ لوڈ نہیں ہو سکا۔",
+  "vaccinationTryAgain": "براہِ کرم دوبارہ کوشش کریں۔",
+  "vaccinationRetry": "دوبارہ کوشش کریں",
+  "vaccinationNoOverdue": "منتخب جانوروں کے لیے مدت گزری ہوئی ویکسینیشن موجود نہیں۔",
+  "vaccinationNoCompleted": "منتخب جانوروں کے لیے مکمل ویکسینیشن موجود نہیں۔",
+  "vaccinationNoExtraDoses": "منتخب جانوروں کے لیے اضافی یا بوسٹر خوراک موجود نہیں۔",
+  "vaccinationEmpty": "ویکسینیشن کا ریکارڈ یہاں دکھائی دے گا۔",
+  "vaccinationShowAll": "تمام ریکارڈ دکھائیں",
+  "vaccinationSelectDate": "تاریخ منتخب کریں",
+  "vaccinationSelectNextDoseDate": "اگلی خوراک کی تاریخ منتخب کریں",
+  "vaccinationSelectDateGiven": "ویکسین لگانے کی تاریخ منتخب کریں",
+  "vaccinationVaccineDisease": "ویکسین / بیماری",
+  "vaccinationVetAdvice": "ویکسین اور وقت کی تصدیق ویٹرنری ڈاکٹر سے کریں۔",
+  "vaccinationSelectVaccine": "ویکسین منتخب کریں",
+  "vaccinationSelectAnimal": "جانور منتخب کریں",
+  "vaccinationEnterVaccineName": "ویکسین کا نام درج کریں",
+  "vaccinationVetRecommended": "ویٹرنری ڈاکٹر کے مشورے کے مطابق",
+  "vaccinationEnterVaccineError": "ویکسین کا نام درج کریں",
+  "vaccinationDateGiven": "ویکسین لگانے کی تاریخ",
+  "vaccinationNextDoseOptional": "اگلی خوراک (اختیاری)",
+  "vaccinationExtraBooster": "اضافی / بوسٹر خوراک",
+  "vaccinationGivenByOptional": "ویکسین کس نے لگائی؟ (اختیاری)",
+  "vaccinationDisclaimer": "یہ صرف ریکارڈ رکھنے کا نظام ہے، تشخیص نہیں۔ ویکسین اور وقت کی تصدیق ویٹرنری ڈاکٹر سے کریں۔",
+  "vaccinationNextDateError": "اگلی خوراک کی تاریخ، ویکسین لگانے کی تاریخ سے پہلے نہیں ہو سکتی۔",
+  "vaccinationFormSelectAnimalError": "جانور منتخب کریں",
+  "vaccinationEmptyDueTitle": "ابھی کوئی واجب یا آنے والی ویکسین نہیں",
+  "vaccinationEmptyDueDescription": "اگلی خوراک کی تاریخ والی ویکسین یہاں دکھائی دے گی۔",
+  "vaccinationDueSubtitle": "اپنے جانوروں کی اگلی ویکسینیشن کا خیال رکھیں۔",
+  "vaccinationNextDoseLabel": "اگلی خوراک: {date}",
+  "@vaccinationNextDoseLabel": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "vaccinationOverdueBy": "{days} {unit} سے ویکسینیشن کی مدت گزر چکی ہے",
+  "@vaccinationOverdueBy": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "unit": {}
+    }
+  },
+  "vaccinationDueTomorrow": "کل ویکسین لگنی ہے",
+  "vaccinationDueInDays": "{days} دن بعد ویکسین لگنی ہے",
+  "@vaccinationDueInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "vaccinationDay": "دن",
+  "vaccinationDays": "دن",
+  "vaccinationAnimalTag": "ٹیگ: {tag}",
+  "@vaccinationAnimalTag": {
+    "placeholders": {
+      "tag": {}
+    }
+  },
+  "optional": "اختیاری",
+  "animalWeight": "وزن",
+  "animalWeightHint": "وزن کلوگرام میں درج کریں",
+  "invalidAnimalWeight": "وزن صفر کلوگرام سے زیادہ درج کریں۔",
+  "duplicateAnimalTag": "یہ شناختی نمبر آپ کے فارم پر پہلے سے موجود ہے۔ براہِ کرم دوسرا نمبر درج کریں۔",
+  "animalSaveFailed": "جانور محفوظ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔",
+  "photoSelectionFailed": "تصویر منتخب نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔"
 }
