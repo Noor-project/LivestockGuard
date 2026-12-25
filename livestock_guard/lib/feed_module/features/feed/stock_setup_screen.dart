@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import '../../core/app_colors.dart';
+import '../../core/strings.dart';
+import '../../core/ui.dart';
+import 'feed_constants.dart';
+import 'feed_item.dart';
+import 'feed_needs.dart';
+import 'feed_service.dart';
+import 'feed_store.dart';
+import 'feed_text.dart';
+import 'widgets/bag_weight.dart';
+import 'widgets/need_list.dart';
+import 'widgets/picture.dart';
+
+/// Step 2: the need is known from the animals. The farmer only writes what he
+/// has, sees at once how many days it lasts, and picks the alert days.
+class StockSetupScreen extends StatefulWidget {
+  const StockSetupScreen({super.key});
+  @override
+  State<StockSetupScreen> createState() => _StockSetupScreenState();
+}
+
+class _Line {
+  final String kind;
+  final double needKg;
+  final FeedItem? old;
+  final String unit;
+  double kgPerUnit; // the farmer can change the weight of a bag
+  final TextEditingController stock;
+  _Line(this.kind, this.needKg, this.old, this.unit, this.kgPerUnit, this.stock);
+}
+
+class _StockSetupScreenState extends State<StockSetupScreen> {
+  late final List<_Line> _lines;
+  int _warn = kDefaultWarnDays;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final store = FeedStore.instance;
+    final need = FeedNeeds.farm(store.herd);
+    final now = DateTime.now();
+    _lines = [
+      for (final k in FeedNeeds.kinds)
+        if (need[k]! > 0) _line(k, need[k]!, store.feeds.where((f) => f.kind == k).firstOrNull, now),
+    ];
+    final old = _lines.map((l) => l.old).whereType<FeedItem>().firstOrNull;
+    if (old != null) _warn = old.warnDays;
+  }
+
+  _Line _line(String kind, double kg, FeedItem? old, DateTime now) {
+    final usual = usualUnit(kind);
+    return _Line(kind, easyKg(kg), old, old?.unit ?? usual.unit, old?.kgPerUnit ?? usual.kg,
+        TextEditingController(text: old == null ? '' : fmtNum(old.stockNow(now))));
+  }
+
+  @override
+  void dispose() {
+    for (final l in _lines) {
+      l.stock.dispose();
+    }
+    super.dispose();
+  }
+
+  FeedItem _item(_Line l) => FeedItem(
+        id: l.old?.id ?? '',
+        name: l.old?.name ?? S.t(l.kind),
+        unit: l.unit,
+        currentStock: parseNum(l.stock.text),
+        dailyUse: l.kgPerUnit > 0 ? l.needKg / l.kgPerUnit : 0,
+        warnDays: _warn,
+        kind: l.kind,
+        kgPerUnit: l.kgPerUnit,
+      );
+
+  Future<void> _save() async {
+    if (_lines.any((l) => l.kgPerUnit <= 0)) {
+      showNote(ScaffoldMessenger.of(context), S.t('write_weight'), bad: true);
+      return;
+    }
+    setState(() => _saving = true);
+    final ok = await runSave(context, () => FeedService.instance.saveSetup(_lines.map(_item).toList()));
+    if (!mounted) return;
+    ok ? Navigator.pop(context, true) : setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(S.t('setup_title'))),
+        body: PageBody(children: [
+          Text(S.t('setup_hint')),
+          const SizedBox(height: 14),
+          for (final l in _lines) _row(context, l),
+          SectionTitle(S.t('q_warn')),
+          StepperRow(
+            text: S.f('n_days', {'d': _warn}),
+            onLess: _warn > kMinWarnDays ? () => setState(() => _warn--) : null,
+            onMore: _warn < kMaxWarnDays ? () => setState(() => _warn++) : null,
+          ),
+          const SizedBox(height: 8),
+          Text(S.t('warn_later'), style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 24),
+          SaveButton(saving: _saving, onPressed: _save, label: S.t('finish_setup')),
+        ]),
+      );
+
+  Widget _row(BuildContext context, _Line l) {
+    final now = DateTime.now();
+    final f = _item(l);
+    final days = f.daysLeft(now) ?? 0;
+    final low = f.isLow(now);
+    final color = low ? AppColors.riskText : AppColors.healthyText;
+    final have = parseNum(l.stock.text);
+    return Panel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Picture(l.kind),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(f.name, style: Theme.of(context).textTheme.titleMedium),
+              Text(S.f('need_line', {'q': fmtQty(l.needKg, 'kg')}), style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        TextField(
+          controller: l.stock,
+          keyboardType: kNumberKeyboard,
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          decoration: InputDecoration(labelText: S.t('q_have'), hintText: '0', suffixText: S.t(l.unit)),
+        ),
+        if (hasOwnWeight(l.unit)) ...[
+          const SizedBox(height: 14),
+          BagWeight(unit: l.unit, kg: l.kgPerUnit, onChanged: (v) => setState(() => l.kgPerUnit = v)),
+          if (have > 0 && l.kgPerUnit > 0) ...[
+            const SizedBox(height: 10),
+            Text('${fmtQty(have, l.unit)} × ${fmtNum(l.kgPerUnit)} ${S.t('kg')} = ${fmtKg(have * l.kgPerUnit)}',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          ],
+        ],
+        const SizedBox(height: 10),
+        Row(children: [
+          Icon(low ? Icons.warning_amber_rounded : Icons.check_circle, color: color, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(days <= 0 ? S.t('must_buy') : S.f('after_days', {'d': days}),
+                style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
