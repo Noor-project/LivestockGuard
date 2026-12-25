@@ -127,9 +127,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          _HomeTab(profile: p, onOpenFarm: _openFarm),
+          _HomeTab(
+            profile: p,
+            onOpenFarm: _openFarm,
+            onOpenFeed: () => setState(() => _tab = 2),
+          ),
           _ComingSoonTab(icon: Icons.pets_outlined, title: l.animals),
-          _ComingSoonTab(icon: Icons.event_note_outlined, title: l.schedule),
+          _ComingSoonTab(icon: Icons.grass, title: l.feed),
           _ProfileTab(
             profile: p,
             onOpenFarm: _openFarm,
@@ -153,9 +157,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             label: l.animals,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.event_note_outlined),
-            selectedIcon: const Icon(Icons.event_note),
-            label: l.schedule,
+            icon: const Icon(Icons.grass),
+            selectedIcon: const Icon(Icons.grass),
+            label: l.feed,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),
@@ -172,10 +176,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 // The teal header is the same in light and dark mode, so its text uses the
 // brand ivory colour (the theme's onPrimary turns dark in dark mode).
 class _HomeTab extends StatelessWidget {
-  const _HomeTab({required this.profile, required this.onOpenFarm});
+  const _HomeTab({
+    required this.profile,
+    required this.onOpenFarm,
+    required this.onOpenFeed,
+  });
 
   final _Profile? profile;
   final VoidCallback onOpenFarm;
+  final VoidCallback onOpenFeed;
 
   void _soon(BuildContext context, String name) {
     final l = AppLocalizations.of(context)!;
@@ -209,7 +218,7 @@ class _HomeTab extends StatelessWidget {
                 Text(
                   l.greeting,
                   style: AppText.cardTitle.copyWith(
-                    color: const Color.fromARGB(255, 132, 208, 221),
+                    color: AppColors.authLight,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -322,13 +331,13 @@ class _HomeTab extends StatelessWidget {
               _ActionTile(
                 icon: Icons.grass,
                 label: l.feedStock,
-                onTap: () => _soon(context, l.feedStock),
+                onTap: onOpenFeed, // jumps to the Feed tab
               ),
               const SizedBox(width: 12),
               _ActionTile(
-                icon: Icons.monitor_heart_outlined,
-                label: l.health,
-                onTap: () => _soon(context, l.health),
+                icon: Icons.notifications_active_outlined,
+                label: l.reminders,
+                onTap: () => _soon(context, l.reminders),
               ),
             ],
           ),
@@ -943,14 +952,19 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
     setState(() => _busy = true);
     try {
       await FirebaseAuth.instance.currentUser?.sendEmailVerification();
+      debugPrint(
+        'Verification requested for ${FirebaseAuth.instance.currentUser?.email}',
+      );
       _say((l) => l.verificationSent);
     } on FirebaseAuthException catch (e) {
+      debugPrint('Resend error: ${e.code} ${e.message}');
       _say(
         (l) => e.code == 'too-many-requests'
             ? l.authTooManyTries
             : l.authGenericError,
       );
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Resend error: $e');
       _say((l) => l.authGenericError);
     } finally {
       if (mounted) setState(() => _busy = false);

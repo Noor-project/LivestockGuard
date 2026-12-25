@@ -55,6 +55,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schedule => 'Schedule';
 
   @override
+  String get feed => 'Feed';
+
+  @override
   String get profile => 'Profile';
 
   @override

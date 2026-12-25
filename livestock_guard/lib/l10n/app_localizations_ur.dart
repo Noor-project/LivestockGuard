@@ -55,6 +55,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get schedule => 'شیڈول';
 
   @override
+  String get feed => 'چارہ';
+
+  @override
   String get profile => 'پروفائل';
 
   @override

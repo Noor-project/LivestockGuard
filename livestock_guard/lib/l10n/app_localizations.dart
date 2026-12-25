@@ -188,6 +188,12 @@ abstract class AppLocalizations {
   /// **'Schedule'**
   String get schedule;
 
+  /// No description provided for @feed.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed'**
+  String get feed;
+
   /// No description provided for @profile.
   ///
   /// In en, this message translates to:
