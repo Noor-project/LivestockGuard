@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/app_card.dart';
+import '../feed_module/feed_module.dart';
 
 // What the dashboard needs to show about the farmer and the farm
 class _Profile {
@@ -59,6 +60,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       phone: '',
       loaded: false,
     );
+    // One language switch for the whole app (also used by the feed module)
+    FeedModule.shareLanguage(LocaleController.locale, LocaleController.set);
     _load();
   }
 
@@ -69,6 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     Map<String, dynamic>? u;
     Map<String, dynamic>? f;
+    String? farmId;
     try {
       final db = FirebaseFirestore.instance;
       final userDoc = await db.collection('users').doc(user.uid).get();
@@ -78,7 +82,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           .where('ownerId', isEqualTo: user.uid)
           .limit(1)
           .get();
-      if (farms.docs.isNotEmpty) f = farms.docs.first.data();
+      if (farms.docs.isNotEmpty) {
+        f = farms.docs.first.data();
+        farmId = farms.docs.first.id;
+      }
     } catch (_) {}
 
     final b64 = f?['photoBase64'] as String?;
@@ -97,6 +104,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         farmPhoto: photo,
       );
     });
+    // Tell the feed module which farm to read
+    if (farmId != null) FeedModule.init(farmId: farmId);
   }
 
   // Opens the farm profile, or the setup form if there is no farm yet
@@ -113,6 +122,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _logout() async {
+    await FeedModule.stop();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
@@ -133,7 +143,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onOpenFeed: () => setState(() => _tab = 2),
           ),
           _ComingSoonTab(icon: Icons.pets_outlined, title: l.animals),
-          _ComingSoonTab(icon: Icons.grass, title: l.feed),
+          const FeedModule(),
           _ProfileTab(
             profile: p,
             onOpenFarm: _openFarm,
@@ -282,20 +292,24 @@ class _HomeTab extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _StatCard(
-                  icon: Icons.vaccines_outlined,
-                  value: '3',
-                  label: l.vaccinesDue,
-                  warn: true,
+                child: AlertCounts(
+                  builder: (context, low, due) => _StatCard(
+                    icon: Icons.vaccines_outlined,
+                    value: due,
+                    label: l.vaccinesDue,
+                    warn: true,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _StatCard(
-                  icon: Icons.grass,
-                  value: '2',
-                  label: l.lowFeed,
-                  warn: true,
+                child: AlertCounts(
+                  builder: (context, low, due) => _StatCard(
+                    icon: Icons.grass,
+                    value: low,
+                    label: l.lowFeed,
+                    warn: true,
+                  ),
                 ),
               ),
             ],
@@ -355,29 +369,7 @@ class _HomeTab extends StatelessWidget {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            children: [
-              _AttentionRow(
-                icon: Icons.vaccines_outlined,
-                title: l.sampleVaccineTitle,
-                subtitle: l.sampleVaccineSub,
-                chipText: l.overdue,
-                chipIcon: Icons.error_outline,
-                chipBg: AppColors.riskTint,
-                chipFg: AppColors.riskText,
-              ),
-              const SizedBox(height: 12),
-              _AttentionRow(
-                icon: Icons.grass,
-                title: l.sampleFeedTitle,
-                subtitle: l.sampleFeedSub,
-                chipText: l.lowStock,
-                chipIcon: Icons.warning_amber_rounded,
-                chipBg: AppColors.cautionTint,
-                chipFg: AppColors.cautionText,
-              ),
-            ],
-          ),
+          child: const FeedAttention(),
         ),
         const SizedBox(height: 24),
       ],
@@ -474,89 +466,6 @@ class _ActionTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppText.caption.copyWith(color: scheme.onSurface),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AttentionRow extends StatelessWidget {
-  const _AttentionRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.chipText,
-    required this.chipIcon,
-    required this.chipBg,
-    required this.chipFg,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String chipText;
-  final IconData chipIcon;
-  final Color chipBg;
-  final Color chipFg;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: scheme.onPrimaryContainer),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppText.cardTitle.copyWith(color: scheme.onSurface),
-                  ),
-                  Text(
-                    subtitle,
-                    style: AppText.secondary.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(chipIcon, size: 15, color: chipFg),
-                  const SizedBox(width: 4),
-                  Text(
-                    chipText,
-                    style: AppText.caption.copyWith(
-                      color: chipFg,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
         ),
