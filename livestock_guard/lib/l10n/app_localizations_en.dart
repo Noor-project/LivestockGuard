@@ -881,4 +881,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get photoSelectionFailed =>
       'Unable to select the photo. Please try again.';
+
+  @override
+  String get ecDialogTitle => 'Confirm your password';
+
+  @override
+  String get ecPasswordLabel => 'Password';
+
+  @override
+  String get ecCancel => 'Cancel';
+
+  @override
+  String get ecConfirm => 'Confirm';
+
+  @override
+  String get ecHelper => 'A verification link will be sent to the new email.';
+
+  @override
+  String get ecGoogle =>
+      'Your email comes from Google and cannot be changed here.';
+
+  @override
+  String ecSent(String email) {
+    return 'We sent a link to $email. Open it to finish changing your email.';
+  }
+
+  @override
+  String get ecWrongPassword => 'Wrong password.';
+
+  @override
+  String get ecInUse => 'This email is already used by another account.';
+
+  @override
+  String get ecInvalid => 'Enter a valid email address.';
 }

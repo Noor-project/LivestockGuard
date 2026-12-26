@@ -25,6 +25,54 @@ class _PhoneFormatter extends TextInputFormatter {
   }
 }
 
+// Small dialog that asks for the password before the email is changed
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog();
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    if (_password.text.isEmpty) return;
+    Navigator.pop(context, _password.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l.ecDialogTitle),
+      content: TextField(
+        controller: _password,
+        obscureText: true,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: l.ecPasswordLabel,
+          prefixIcon: const Icon(Icons.lock_outline),
+        ),
+        onSubmitted: (_) => _confirm(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.ecCancel),
+        ),
+        FilledButton(onPressed: _confirm, child: Text(l.ecConfirm)),
+      ],
+    );
+  }
+}
+
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -38,6 +86,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   bool _saving = false;
+
+  // Only people who log in with email + password can change their email.
+  // Google users get their email from Google.
+  bool get _canEditEmail {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return false;
+    return user.providerData.any((p) => p.providerId == 'password');
+  }
 
   @override
   void initState() {
@@ -79,13 +135,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  void _say(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     FocusScope.of(context).unfocus();
+
+    // Did the farmer type a different email?
+    final newEmail = _email.text.trim();
+    final emailChanged =
+        _canEditEmail &&
+        newEmail.toLowerCase() != (user.email ?? '').toLowerCase();
+
+    // Changing the email needs the password first
+    String? password;
+    if (emailChanged) {
+      password = await showDialog<String>(
+        context: context,
+        builder: (_) => const _PasswordDialog(),
+      );
+      if (password == null) return; // cancelled, nothing is saved
+    }
+
+    if (!mounted) return;
     setState(() => _saving = true);
+
     try {
+      // 1. Email: check the password, then send a link to the NEW email.
+      //    The email really changes only after the farmer opens that link.
+      if (emailChanged) {
+        final credential = EmailAuthProvider.credential(
+          email: user.email!,
+          password: password!,
+        );
+        await user.reauthenticateWithCredential(credential);
+        await user.verifyBeforeUpdateEmail(newEmail);
+      }
+
+      // 2. Name and phone
       final name = _name.text.trim();
       final phone = _phone.text.trim();
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
@@ -96,14 +188,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       if (!mounted) return;
       final l = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.profileSaved)));
+      _say(emailChanged ? l.ecSent(newEmail) : l.profileSaved);
       Navigator.pop(context, true);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final l = AppLocalizations.of(context)!;
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        _say(l.ecWrongPassword);
+      } else if (e.code == 'email-already-in-use') {
+        _say(l.ecInUse);
+      } else if (e.code == 'invalid-email') {
+        _say(l.ecInvalid);
+      } else if (e.code == 'too-many-requests') {
+        _say(l.authTooManyTries);
+      } else {
+        _say(l.authGenericError);
+      }
     } catch (_) {
       if (!mounted) return;
       final l = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.authGenericError)));
+      _say(l.authGenericError);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -112,6 +216,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final canEditEmail = _canEditEmail;
+
     return AuthLayout(
       showBack: true,
       child: Form(
@@ -154,16 +260,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               },
             ),
             const SizedBox(height: 12),
-            // Email is the login, so it is read-only for now
+            // Email: editable for password users, read-only for Google users
             TextFormField(
               controller: _email,
-              readOnly: true,
+              readOnly: !canEditEmail,
+              keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: l.email,
-                helperText: l.emailReadOnly,
+                helperText: canEditEmail ? l.ecHelper : l.ecGoogle,
                 prefixIcon: const Icon(Icons.alternate_email),
-                suffixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: canEditEmail
+                    ? null
+                    : const Icon(Icons.lock_outline),
               ),
+              validator: (v) {
+                if (!canEditEmail) return null;
+                final t = (v ?? '').trim();
+                return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)
+                    ? null
+                    : l.ecInvalid;
+              },
             ),
             const SizedBox(height: 20),
             FilledButton(

@@ -890,4 +890,36 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get photoSelectionFailed =>
       'تصویر منتخب نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔';
+
+  @override
+  String get ecDialogTitle => 'اپنا پاس ورڈ درج کریں';
+
+  @override
+  String get ecPasswordLabel => 'پاس ورڈ';
+
+  @override
+  String get ecCancel => 'منسوخ کریں';
+
+  @override
+  String get ecConfirm => 'تصدیق کریں';
+
+  @override
+  String get ecHelper => 'نئی ای میل پر تصدیقی لنک بھیجا جائے گا۔';
+
+  @override
+  String get ecGoogle => 'آپ کی ای میل گوگل سے ہے اور یہاں تبدیل نہیں ہو سکتی۔';
+
+  @override
+  String ecSent(String email) {
+    return 'ہم نے $email پر ایک لنک بھیجا ہے۔ ای میل تبدیل کرنے کے لیے اسے کھولیں۔';
+  }
+
+  @override
+  String get ecWrongPassword => 'پاس ورڈ غلط ہے۔';
+
+  @override
+  String get ecInUse => 'یہ ای میل کسی اور اکاؤنٹ میں استعمال ہو رہی ہے۔';
+
+  @override
+  String get ecInvalid => 'درست ای میل درج کریں۔';
 }

@@ -387,5 +387,20 @@
   "invalidAnimalWeight": "Enter a weight greater than 0 kg.",
   "duplicateAnimalTag": "This animal tag already exists on your farm. Please enter a different tag.",
   "animalSaveFailed": "Could not save the animal. Please try again.",
-  "photoSelectionFailed": "Unable to select the photo. Please try again."
+  "photoSelectionFailed": "Unable to select the photo. Please try again.",
+  "ecDialogTitle": "Confirm your password",
+  "ecPasswordLabel": "Password",
+  "ecCancel": "Cancel",
+  "ecConfirm": "Confirm",
+  "ecHelper": "A verification link will be sent to the new email.",
+  "ecGoogle": "Your email comes from Google and cannot be changed here.",
+  "ecSent": "We sent a link to {email}. Open it to finish changing your email.",
+  "@ecSent": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "ecWrongPassword": "Wrong password.",
+  "ecInUse": "This email is already used by another account.",
+  "ecInvalid": "Enter a valid email address."
 }

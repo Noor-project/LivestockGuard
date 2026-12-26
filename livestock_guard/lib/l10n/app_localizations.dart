@@ -1729,6 +1729,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to select the photo. Please try again.'**
   String get photoSelectionFailed;
+
+  /// No description provided for @ecDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password'**
+  String get ecDialogTitle;
+
+  /// No description provided for @ecPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get ecPasswordLabel;
+
+  /// No description provided for @ecCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ecCancel;
+
+  /// No description provided for @ecConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get ecConfirm;
+
+  /// No description provided for @ecHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'A verification link will be sent to the new email.'**
+  String get ecHelper;
+
+  /// No description provided for @ecGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email comes from Google and cannot be changed here.'**
+  String get ecGoogle;
+
+  /// No description provided for @ecSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email}. Open it to finish changing your email.'**
+  String ecSent(String email);
+
+  /// No description provided for @ecWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password.'**
+  String get ecWrongPassword;
+
+  /// No description provided for @ecInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already used by another account.'**
+  String get ecInUse;
+
+  /// No description provided for @ecInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get ecInvalid;
 }
 
 class _AppLocalizationsDelegate

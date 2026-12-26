@@ -138,7 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _profile = _Profile(
         name: (userData?['name'] as String?) ?? user.displayName ?? '',
-        email: (userData?['email'] as String?) ?? user.email ?? '',
+        email: user.email ?? (userData?['email'] as String?) ?? '',
         phone: (userData?['phone'] as String?) ?? '',
         farmName: farmData?['name'] as String?,
         farmLocation: farmData?['location'] as String?,
