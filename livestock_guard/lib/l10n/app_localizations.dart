@@ -859,6 +859,876 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email is your login and cannot be changed here'**
   String get emailReadOnly;
+
+  /// No description provided for @animalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal Details'**
+  String get animalDetails;
+
+  /// No description provided for @animalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal Name'**
+  String get animalName;
+
+  /// No description provided for @tagNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag Number'**
+  String get tagNumber;
+
+  /// No description provided for @tagLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get tagLabel;
+
+  /// No description provided for @species.
+  ///
+  /// In en, this message translates to:
+  /// **'Species'**
+  String get species;
+
+  /// No description provided for @animalType.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal Type'**
+  String get animalType;
+
+  /// No description provided for @cattle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cattle'**
+  String get cattle;
+
+  /// No description provided for @buffaloes.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffaloes'**
+  String get buffaloes;
+
+  /// No description provided for @goats.
+  ///
+  /// In en, this message translates to:
+  /// **'Goats'**
+  String get goats;
+
+  /// No description provided for @breed.
+  ///
+  /// In en, this message translates to:
+  /// **'Breed'**
+  String get breed;
+
+  /// No description provided for @sex.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex'**
+  String get sex;
+
+  /// No description provided for @male.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get male;
+
+  /// No description provided for @female.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get female;
+
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of Birth'**
+  String get dateOfBirth;
+
+  /// No description provided for @age.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get age;
+
+  /// No description provided for @notProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not provided'**
+  String get notProvided;
+
+  /// No description provided for @invalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid date'**
+  String get invalidDate;
+
+  /// No description provided for @lessThanOneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 1 month'**
+  String get lessThanOneMonth;
+
+  /// No description provided for @month.
+  ///
+  /// In en, this message translates to:
+  /// **'month'**
+  String get month;
+
+  /// No description provided for @months.
+  ///
+  /// In en, this message translates to:
+  /// **'months'**
+  String get months;
+
+  /// No description provided for @year.
+  ///
+  /// In en, this message translates to:
+  /// **'year'**
+  String get year;
+
+  /// No description provided for @years.
+  ///
+  /// In en, this message translates to:
+  /// **'years'**
+  String get years;
+
+  /// No description provided for @deleteAnimalQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Animal?'**
+  String get deleteAnimalQuestion;
+
+  /// No description provided for @deleteAnimalPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete {name} from your animal records?'**
+  String deleteAnimalPrompt(String name);
+
+  /// No description provided for @searchAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Search animals'**
+  String get searchAnimals;
+
+  /// No description provided for @allAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allAnimals;
+
+  /// No description provided for @noAnimalsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No animals added yet'**
+  String get noAnimalsYet;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deleteAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Animal'**
+  String get deleteAnimal;
+
+  /// No description provided for @deleteAnimalConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this animal?'**
+  String get deleteAnimalConfirmation;
+
+  /// No description provided for @animalAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal added successfully'**
+  String get animalAdded;
+
+  /// No description provided for @animalUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal updated successfully'**
+  String get animalUpdated;
+
+  /// No description provided for @animalDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal deleted successfully'**
+  String get animalDeleted;
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get requiredField;
+
+  /// No description provided for @manageLivestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your livestock with ease'**
+  String get manageLivestock;
+
+  /// No description provided for @animalsOnFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} animals on your farm'**
+  String animalsOnFarm(int count);
+
+  /// No description provided for @animalOnFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} animal on your farm'**
+  String animalOnFarm(int count);
+
+  /// No description provided for @searchNameOrTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name or tag number...'**
+  String get searchNameOrTag;
+
+  /// No description provided for @yourAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Animals'**
+  String get yourAnimals;
+
+  /// No description provided for @found.
+  ///
+  /// In en, this message translates to:
+  /// **'found'**
+  String get found;
+
+  /// No description provided for @allCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All animals'**
+  String get allCategories;
+
+  /// No description provided for @noAnimalsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No animals found'**
+  String get noAnimalsFound;
+
+  /// No description provided for @tryAnotherSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another name, tag number, or category.'**
+  String get tryAnotherSearch;
+
+  /// No description provided for @addFirstAnimalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first animal to start managing its health, vaccinations and more.'**
+  String get addFirstAnimalDescription;
+
+  /// No description provided for @tagWithNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag {tag}'**
+  String tagWithNumber(String tag);
+
+  /// No description provided for @animalInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal Information'**
+  String get animalInformation;
+
+  /// No description provided for @addAnimalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the details of your new animal.'**
+  String get addAnimalDescription;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Photo'**
+  String get addPhoto;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get chooseFromGallery;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @unableToSelectPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to select photo: {error}'**
+  String unableToSelectPhoto(String error);
+
+  /// No description provided for @selectDateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date of birth'**
+  String get selectDateOfBirth;
+
+  /// No description provided for @selectAnimalType.
+  ///
+  /// In en, this message translates to:
+  /// **'Select animal type'**
+  String get selectAnimalType;
+
+  /// No description provided for @selectSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Select sex'**
+  String get selectSex;
+
+  /// No description provided for @enterAnimalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter animal name'**
+  String get enterAnimalName;
+
+  /// No description provided for @animalNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Bella'**
+  String get animalNameHint;
+
+  /// No description provided for @tagNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. COW-001'**
+  String get tagNumberHint;
+
+  /// No description provided for @enterIdentificationNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an identification number'**
+  String get enterIdentificationNumber;
+
+  /// No description provided for @chooseDateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date of birth'**
+  String get chooseDateOfBirth;
+
+  /// No description provided for @enterBreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter breed'**
+  String get enterBreed;
+
+  /// No description provided for @selectAnimalTypeAndSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select animal type and sex.'**
+  String get selectAnimalTypeAndSex;
+
+  /// No description provided for @saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get saving;
+
+  /// No description provided for @saveAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Animal'**
+  String get saveAnimal;
+
+  /// No description provided for @vaccinationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination'**
+  String get vaccinationTitle;
+
+  /// No description provided for @vaccinationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your animals protected'**
+  String get vaccinationSubtitle;
+
+  /// No description provided for @vaccinationViewStatusFor.
+  ///
+  /// In en, this message translates to:
+  /// **'View vaccination status for'**
+  String get vaccinationViewStatusFor;
+
+  /// No description provided for @vaccinationAllAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'All animals'**
+  String get vaccinationAllAnimals;
+
+  /// No description provided for @vaccinationOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get vaccinationOverdue;
+
+  /// No description provided for @vaccinationCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get vaccinationCompleted;
+
+  /// No description provided for @vaccinationExtraDoses.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Doses'**
+  String get vaccinationExtraDoses;
+
+  /// No description provided for @vaccinationRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination Records'**
+  String get vaccinationRecords;
+
+  /// No description provided for @vaccinationOverdueRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue Records'**
+  String get vaccinationOverdueRecords;
+
+  /// No description provided for @vaccinationCompletedRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed Records'**
+  String get vaccinationCompletedRecords;
+
+  /// No description provided for @vaccinationExtraDoseRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Dose Records'**
+  String get vaccinationExtraDoseRecords;
+
+  /// No description provided for @vaccinationRecordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records'**
+  String vaccinationRecordCount(int count);
+
+  /// No description provided for @vaccinationAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Vaccination'**
+  String get vaccinationAdd;
+
+  /// No description provided for @vaccinationAddAnimalFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Please add an animal before recording a vaccination.'**
+  String get vaccinationAddAnimalFirst;
+
+  /// No description provided for @vaccinationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination record saved successfully.'**
+  String get vaccinationSaved;
+
+  /// No description provided for @vaccinationSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save vaccination: {error}'**
+  String vaccinationSaveError(Object error);
+
+  /// No description provided for @vaccinationMarkCompletedQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark course as completed?'**
+  String get vaccinationMarkCompletedQuestion;
+
+  /// No description provided for @vaccinationMarkCompletedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {vaccine} for {tag} as completed? Only do this when the required course has actually been completed.'**
+  String vaccinationMarkCompletedConfirm(Object vaccine, Object tag);
+
+  /// No description provided for @vaccinationMarkCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark completed'**
+  String get vaccinationMarkCompleted;
+
+  /// No description provided for @vaccinationCourseMarkedCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination course marked completed.'**
+  String get vaccinationCourseMarkedCompleted;
+
+  /// No description provided for @vaccinationDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete vaccination record?'**
+  String get vaccinationDeleteQuestion;
+
+  /// No description provided for @vaccinationDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This record will be removed from your vaccination history.'**
+  String get vaccinationDeleteConfirm;
+
+  /// No description provided for @vaccinationDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get vaccinationDelete;
+
+  /// No description provided for @vaccinationDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination record deleted.'**
+  String get vaccinationDeleted;
+
+  /// No description provided for @vaccinationCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get vaccinationCancel;
+
+  /// No description provided for @vaccinationSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get vaccinationSave;
+
+  /// No description provided for @vaccinationNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get vaccinationNotSet;
+
+  /// No description provided for @vaccinationNoNextDose.
+  ///
+  /// In en, this message translates to:
+  /// **'No next dose'**
+  String get vaccinationNoNextDose;
+
+  /// No description provided for @vaccinationDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get vaccinationDueToday;
+
+  /// No description provided for @vaccinationUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get vaccinationUpcoming;
+
+  /// No description provided for @vaccinationExtraDose.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra dose'**
+  String get vaccinationExtraDose;
+
+  /// No description provided for @vaccinationGivenDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Given: {date}'**
+  String vaccinationGivenDate(Object date);
+
+  /// No description provided for @vaccinationNextDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {date}'**
+  String vaccinationNextDate(Object date);
+
+  /// No description provided for @vaccinationGivenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Given by: {name}'**
+  String vaccinationGivenBy(Object name);
+
+  /// No description provided for @vaccinationCourseCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Course completed'**
+  String get vaccinationCourseCompleted;
+
+  /// No description provided for @vaccinationLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading vaccination records...'**
+  String get vaccinationLoading;
+
+  /// No description provided for @vaccinationLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load vaccination records.'**
+  String get vaccinationLoadError;
+
+  /// No description provided for @vaccinationTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again.'**
+  String get vaccinationTryAgain;
+
+  /// No description provided for @vaccinationRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get vaccinationRetry;
+
+  /// No description provided for @vaccinationNoOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'No overdue vaccinations for this selection.'**
+  String get vaccinationNoOverdue;
+
+  /// No description provided for @vaccinationNoCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed vaccinations for this selection.'**
+  String get vaccinationNoCompleted;
+
+  /// No description provided for @vaccinationNoExtraDoses.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra or booster doses for this selection.'**
+  String get vaccinationNoExtraDoses;
+
+  /// No description provided for @vaccinationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination records will appear here.'**
+  String get vaccinationEmpty;
+
+  /// No description provided for @vaccinationShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all records'**
+  String get vaccinationShowAll;
+
+  /// No description provided for @vaccinationSelectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get vaccinationSelectDate;
+
+  /// No description provided for @vaccinationSelectNextDoseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select next dose date'**
+  String get vaccinationSelectNextDoseDate;
+
+  /// No description provided for @vaccinationSelectDateGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date given'**
+  String get vaccinationSelectDateGiven;
+
+  /// No description provided for @vaccinationVaccineDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccine / disease'**
+  String get vaccinationVaccineDisease;
+
+  /// No description provided for @vaccinationVetAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm vaccine and timing with a vet.'**
+  String get vaccinationVetAdvice;
+
+  /// No description provided for @vaccinationSelectVaccine.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a vaccine'**
+  String get vaccinationSelectVaccine;
+
+  /// No description provided for @vaccinationSelectAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Select animal'**
+  String get vaccinationSelectAnimal;
+
+  /// No description provided for @vaccinationEnterVaccineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter vaccine name'**
+  String get vaccinationEnterVaccineName;
+
+  /// No description provided for @vaccinationVetRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'As recommended by your veterinarian'**
+  String get vaccinationVetRecommended;
+
+  /// No description provided for @vaccinationEnterVaccineError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the vaccine name'**
+  String get vaccinationEnterVaccineError;
+
+  /// No description provided for @vaccinationDateGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Date given'**
+  String get vaccinationDateGiven;
+
+  /// No description provided for @vaccinationNextDoseOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Next dose (optional)'**
+  String get vaccinationNextDoseOptional;
+
+  /// No description provided for @vaccinationExtraBooster.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra / booster dose'**
+  String get vaccinationExtraBooster;
+
+  /// No description provided for @vaccinationGivenByOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Given by (optional)'**
+  String get vaccinationGivenByOptional;
+
+  /// No description provided for @vaccinationDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a record-keeping tool, not a diagnosis. Ask a veterinarian to confirm vaccine choice and timing.'**
+  String get vaccinationDisclaimer;
+
+  /// No description provided for @vaccinationNextDateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Next dose date cannot be before the date given.'**
+  String get vaccinationNextDateError;
+
+  /// No description provided for @vaccinationFormSelectAnimalError.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an animal'**
+  String get vaccinationFormSelectAnimalError;
+
+  /// No description provided for @vaccinationEmptyDueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No due or upcoming vaccines'**
+  String get vaccinationEmptyDueTitle;
+
+  /// No description provided for @vaccinationEmptyDueDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccines with a next due date will appear here.'**
+  String get vaccinationEmptyDueDescription;
+
+  /// No description provided for @vaccinationDueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep track of your animals’ next vaccinations.'**
+  String get vaccinationDueSubtitle;
+
+  /// No description provided for @vaccinationNextDoseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next dose: {date}'**
+  String vaccinationNextDoseLabel(Object date);
+
+  /// No description provided for @vaccinationOverdueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue by {days} {unit}'**
+  String vaccinationOverdueBy(int days, Object unit);
+
+  /// No description provided for @vaccinationDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow'**
+  String get vaccinationDueTomorrow;
+
+  /// No description provided for @vaccinationDueInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Due in {days} days'**
+  String vaccinationDueInDays(int days);
+
+  /// No description provided for @vaccinationDay.
+  ///
+  /// In en, this message translates to:
+  /// **'day'**
+  String get vaccinationDay;
+
+  /// No description provided for @vaccinationDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get vaccinationDays;
+
+  /// No description provided for @vaccinationAnimalTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag: {tag}'**
+  String vaccinationAnimalTag(Object tag);
+
+  /// No description provided for @optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get optional;
+
+  /// No description provided for @animalWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get animalWeight;
+
+  /// No description provided for @animalWeightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter weight in kilograms'**
+  String get animalWeightHint;
+
+  /// No description provided for @invalidAnimalWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight greater than 0 kg.'**
+  String get invalidAnimalWeight;
+
+  /// No description provided for @duplicateAnimalTag.
+  ///
+  /// In en, this message translates to:
+  /// **'This animal tag already exists on your farm. Please enter a different tag.'**
+  String get duplicateAnimalTag;
+
+  /// No description provided for @animalSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the animal. Please try again.'**
+  String get animalSaveFailed;
+
+  /// No description provided for @photoSelectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to select the photo. Please try again.'**
+  String get photoSelectionFailed;
 }
 
 class _AppLocalizationsDelegate

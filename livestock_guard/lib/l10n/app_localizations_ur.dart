@@ -406,4 +406,488 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get emailReadOnly =>
       'ای میل آپ کا لاگ اِن ہے، یہاں تبدیل نہیں ہو سکتی';
+
+  @override
+  String get animalDetails => 'جانور کی تفصیلات';
+
+  @override
+  String get animalName => 'جانور کا نام';
+
+  @override
+  String get tagNumber => 'ٹیگ نمبر';
+
+  @override
+  String get tagLabel => 'ٹیگ نمبر';
+
+  @override
+  String get species => 'جانور کی قسم';
+
+  @override
+  String get animalType => 'جانور کی قسم';
+
+  @override
+  String get cattle => 'گائے';
+
+  @override
+  String get buffaloes => 'بھینسیں';
+
+  @override
+  String get goats => 'بکریاں';
+
+  @override
+  String get breed => 'نسل';
+
+  @override
+  String get sex => 'جنس';
+
+  @override
+  String get male => 'نر';
+
+  @override
+  String get female => 'مادہ';
+
+  @override
+  String get dateOfBirth => 'تاریخ پیدائش';
+
+  @override
+  String get age => 'عمر';
+
+  @override
+  String get notProvided => 'درج نہیں کیا گیا';
+
+  @override
+  String get invalidDate => 'غلط تاریخ';
+
+  @override
+  String get lessThanOneMonth => 'ایک ماہ سے کم';
+
+  @override
+  String get month => 'مہینہ';
+
+  @override
+  String get months => 'مہینے';
+
+  @override
+  String get year => 'سال';
+
+  @override
+  String get years => 'سال';
+
+  @override
+  String get deleteAnimalQuestion => 'کیا جانور کو حذف کرنا ہے؟';
+
+  @override
+  String deleteAnimalPrompt(String name) {
+    return 'کیا آپ واقعی $name کو اپنے جانوروں کے ریکارڈ سے حذف کرنا چاہتے ہیں؟';
+  }
+
+  @override
+  String get searchAnimals => 'جانور تلاش کریں';
+
+  @override
+  String get allAnimals => 'تمام';
+
+  @override
+  String get noAnimalsYet => 'ابھی کوئی جانور شامل نہیں کیا گیا';
+
+  @override
+  String get save => 'محفوظ کریں';
+
+  @override
+  String get cancel => 'منسوخ کریں';
+
+  @override
+  String get edit => 'ترمیم کریں';
+
+  @override
+  String get delete => 'حذف کریں';
+
+  @override
+  String get deleteAnimal => 'جانور حذف کریں';
+
+  @override
+  String get deleteAnimalConfirmation =>
+      'کیا آپ واقعی اس جانور کو حذف کرنا چاہتے ہیں؟';
+
+  @override
+  String get animalAdded => 'جانور کامیابی سے شامل ہو گیا';
+
+  @override
+  String get animalUpdated => 'جانور کی معلومات کامیابی سے تبدیل ہو گئیں';
+
+  @override
+  String get animalDeleted => 'جانور کامیابی سے حذف ہو گیا';
+
+  @override
+  String get requiredField => 'یہ خانہ پُر کرنا ضروری ہے';
+
+  @override
+  String get manageLivestock => 'اپنے مویشیوں کا آسانی سے انتظام کریں';
+
+  @override
+  String animalsOnFarm(int count) {
+    return 'آپ کے فارم میں $count جانور ہیں';
+  }
+
+  @override
+  String animalOnFarm(int count) {
+    return 'آپ کے فارم میں $count جانور ہے';
+  }
+
+  @override
+  String get searchNameOrTag => 'نام یا ٹیگ نمبر تلاش کریں...';
+
+  @override
+  String get yourAnimals => 'آپ کے جانور';
+
+  @override
+  String get found => 'ملے';
+
+  @override
+  String get allCategories => 'تمام جانور';
+
+  @override
+  String get noAnimalsFound => 'کوئی جانور نہیں ملا';
+
+  @override
+  String get tryAnotherSearch => 'کوئی دوسرا نام، ٹیگ نمبر یا قسم تلاش کریں۔';
+
+  @override
+  String get addFirstAnimalDescription =>
+      'اپنے جانور کی صحت، ویکسین اور دیگر معلومات کا انتظام شروع کرنے کے لیے پہلا جانور شامل کریں۔';
+
+  @override
+  String tagWithNumber(String tag) {
+    return 'ٹیگ $tag';
+  }
+
+  @override
+  String get animalInformation => 'جانور کی معلومات';
+
+  @override
+  String get addAnimalDescription => 'اپنے نئے جانور کی تفصیلات درج کریں۔';
+
+  @override
+  String get addPhoto => 'تصویر شامل کریں';
+
+  @override
+  String get takePhoto => 'تصویر لیں';
+
+  @override
+  String get chooseFromGallery => 'گیلری سے تصویر منتخب کریں';
+
+  @override
+  String get removePhoto => 'تصویر ہٹائیں';
+
+  @override
+  String unableToSelectPhoto(String error) {
+    return 'تصویر منتخب نہیں ہو سکی: $error';
+  }
+
+  @override
+  String get selectDateOfBirth => 'تاریخِ پیدائش منتخب کریں';
+
+  @override
+  String get selectAnimalType => 'جانور کی قسم منتخب کریں';
+
+  @override
+  String get selectSex => 'جنس منتخب کریں';
+
+  @override
+  String get enterAnimalName => 'جانور کا نام درج کریں';
+
+  @override
+  String get animalNameHint => 'مثلاً بیلا';
+
+  @override
+  String get tagNumberHint => 'مثلاً COW-001';
+
+  @override
+  String get enterIdentificationNumber => 'شناختی نمبر درج کریں';
+
+  @override
+  String get chooseDateOfBirth => 'تاریخِ پیدائش منتخب کریں';
+
+  @override
+  String get enterBreed => 'نسل درج کریں';
+
+  @override
+  String get selectAnimalTypeAndSex =>
+      'براہِ کرم جانور کی قسم اور جنس منتخب کریں۔';
+
+  @override
+  String get saving => 'محفوظ کیا جا رہا ہے...';
+
+  @override
+  String get saveAnimal => 'جانور محفوظ کریں';
+
+  @override
+  String get vaccinationTitle => 'ویکسینیشن';
+
+  @override
+  String get vaccinationSubtitle => 'اپنے جانوروں کو بیماریوں سے محفوظ رکھیں';
+
+  @override
+  String get vaccinationViewStatusFor => 'ویکسینیشن کی صورتحال دیکھیں';
+
+  @override
+  String get vaccinationAllAnimals => 'تمام جانور';
+
+  @override
+  String get vaccinationOverdue => 'مدت گزر چکی';
+
+  @override
+  String get vaccinationCompleted => 'مکمل';
+
+  @override
+  String get vaccinationExtraDoses => 'اضافی خوراکیں';
+
+  @override
+  String get vaccinationRecords => 'ویکسینیشن کا ریکارڈ';
+
+  @override
+  String get vaccinationOverdueRecords => 'مدت گزرنے والی ویکسینیشن';
+
+  @override
+  String get vaccinationCompletedRecords => 'مکمل ویکسینیشن کا ریکارڈ';
+
+  @override
+  String get vaccinationExtraDoseRecords => 'اضافی خوراکوں کا ریکارڈ';
+
+  @override
+  String vaccinationRecordCount(int count) {
+    return '$count ریکارڈ';
+  }
+
+  @override
+  String get vaccinationAdd => 'ویکسینیشن شامل کریں';
+
+  @override
+  String get vaccinationAddAnimalFirst =>
+      'ویکسینیشن کا ریکارڈ بنانے سے پہلے جانور شامل کریں۔';
+
+  @override
+  String get vaccinationSaved => 'ویکسینیشن کا ریکارڈ کامیابی سے محفوظ ہو گیا۔';
+
+  @override
+  String vaccinationSaveError(Object error) {
+    return 'ویکسینیشن محفوظ نہیں ہو سکی: $error';
+  }
+
+  @override
+  String get vaccinationMarkCompletedQuestion =>
+      'کیا ویکسینیشن کا کورس مکمل نشان زد کرنا ہے؟';
+
+  @override
+  String vaccinationMarkCompletedConfirm(Object vaccine, Object tag) {
+    return '$tag والے جانور کی $vaccine ویکسینیشن مکمل نشان زد کریں؟ صرف اس وقت کریں جب کورس واقعی مکمل ہو چکا ہو۔';
+  }
+
+  @override
+  String get vaccinationMarkCompleted => 'مکمل نشان زد کریں';
+
+  @override
+  String get vaccinationCourseMarkedCompleted =>
+      'ویکسینیشن کا کورس مکمل نشان زد کر دیا گیا۔';
+
+  @override
+  String get vaccinationDeleteQuestion => 'ویکسینیشن کا ریکارڈ حذف کریں؟';
+
+  @override
+  String get vaccinationDeleteConfirm =>
+      'یہ ریکارڈ ویکسینیشن کی تاریخ سے حذف ہو جائے گا۔';
+
+  @override
+  String get vaccinationDelete => 'حذف کریں';
+
+  @override
+  String get vaccinationDeleted => 'ویکسینیشن کا ریکارڈ حذف کر دیا گیا۔';
+
+  @override
+  String get vaccinationCancel => 'منسوخ کریں';
+
+  @override
+  String get vaccinationSave => 'محفوظ کریں';
+
+  @override
+  String get vaccinationNotSet => 'درج نہیں';
+
+  @override
+  String get vaccinationNoNextDose => 'اگلی خوراک درج نہیں';
+
+  @override
+  String get vaccinationDueToday => 'آج ویکسین لگنی ہے';
+
+  @override
+  String get vaccinationUpcoming => 'آنے والی ویکسینیشن';
+
+  @override
+  String get vaccinationExtraDose => 'اضافی خوراک';
+
+  @override
+  String vaccinationGivenDate(Object date) {
+    return 'لگانے کی تاریخ: $date';
+  }
+
+  @override
+  String vaccinationNextDate(Object date) {
+    return 'اگلی خوراک: $date';
+  }
+
+  @override
+  String vaccinationGivenBy(Object name) {
+    return 'ویکسین لگانے والا: $name';
+  }
+
+  @override
+  String get vaccinationCourseCompleted => 'کورس مکمل';
+
+  @override
+  String get vaccinationLoading => 'ویکسینیشن کا ریکارڈ لوڈ ہو رہا ہے...';
+
+  @override
+  String get vaccinationLoadError => 'ویکسینیشن کا ریکارڈ لوڈ نہیں ہو سکا۔';
+
+  @override
+  String get vaccinationTryAgain => 'براہِ کرم دوبارہ کوشش کریں۔';
+
+  @override
+  String get vaccinationRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get vaccinationNoOverdue =>
+      'منتخب جانوروں کے لیے مدت گزری ہوئی ویکسینیشن موجود نہیں۔';
+
+  @override
+  String get vaccinationNoCompleted =>
+      'منتخب جانوروں کے لیے مکمل ویکسینیشن موجود نہیں۔';
+
+  @override
+  String get vaccinationNoExtraDoses =>
+      'منتخب جانوروں کے لیے اضافی یا بوسٹر خوراک موجود نہیں۔';
+
+  @override
+  String get vaccinationEmpty => 'ویکسینیشن کا ریکارڈ یہاں دکھائی دے گا۔';
+
+  @override
+  String get vaccinationShowAll => 'تمام ریکارڈ دکھائیں';
+
+  @override
+  String get vaccinationSelectDate => 'تاریخ منتخب کریں';
+
+  @override
+  String get vaccinationSelectNextDoseDate => 'اگلی خوراک کی تاریخ منتخب کریں';
+
+  @override
+  String get vaccinationSelectDateGiven => 'ویکسین لگانے کی تاریخ منتخب کریں';
+
+  @override
+  String get vaccinationVaccineDisease => 'ویکسین / بیماری';
+
+  @override
+  String get vaccinationVetAdvice =>
+      'ویکسین اور وقت کی تصدیق ویٹرنری ڈاکٹر سے کریں۔';
+
+  @override
+  String get vaccinationSelectVaccine => 'ویکسین منتخب کریں';
+
+  @override
+  String get vaccinationSelectAnimal => 'جانور منتخب کریں';
+
+  @override
+  String get vaccinationEnterVaccineName => 'ویکسین کا نام درج کریں';
+
+  @override
+  String get vaccinationVetRecommended => 'ویٹرنری ڈاکٹر کے مشورے کے مطابق';
+
+  @override
+  String get vaccinationEnterVaccineError => 'ویکسین کا نام درج کریں';
+
+  @override
+  String get vaccinationDateGiven => 'ویکسین لگانے کی تاریخ';
+
+  @override
+  String get vaccinationNextDoseOptional => 'اگلی خوراک (اختیاری)';
+
+  @override
+  String get vaccinationExtraBooster => 'اضافی / بوسٹر خوراک';
+
+  @override
+  String get vaccinationGivenByOptional => 'ویکسین کس نے لگائی؟ (اختیاری)';
+
+  @override
+  String get vaccinationDisclaimer =>
+      'یہ صرف ریکارڈ رکھنے کا نظام ہے، تشخیص نہیں۔ ویکسین اور وقت کی تصدیق ویٹرنری ڈاکٹر سے کریں۔';
+
+  @override
+  String get vaccinationNextDateError =>
+      'اگلی خوراک کی تاریخ، ویکسین لگانے کی تاریخ سے پہلے نہیں ہو سکتی۔';
+
+  @override
+  String get vaccinationFormSelectAnimalError => 'جانور منتخب کریں';
+
+  @override
+  String get vaccinationEmptyDueTitle =>
+      'ابھی کوئی واجب یا آنے والی ویکسین نہیں';
+
+  @override
+  String get vaccinationEmptyDueDescription =>
+      'اگلی خوراک کی تاریخ والی ویکسین یہاں دکھائی دے گی۔';
+
+  @override
+  String get vaccinationDueSubtitle =>
+      'اپنے جانوروں کی اگلی ویکسینیشن کا خیال رکھیں۔';
+
+  @override
+  String vaccinationNextDoseLabel(Object date) {
+    return 'اگلی خوراک: $date';
+  }
+
+  @override
+  String vaccinationOverdueBy(int days, Object unit) {
+    return '$days $unit سے ویکسینیشن کی مدت گزر چکی ہے';
+  }
+
+  @override
+  String get vaccinationDueTomorrow => 'کل ویکسین لگنی ہے';
+
+  @override
+  String vaccinationDueInDays(int days) {
+    return '$days دن بعد ویکسین لگنی ہے';
+  }
+
+  @override
+  String get vaccinationDay => 'دن';
+
+  @override
+  String get vaccinationDays => 'دن';
+
+  @override
+  String vaccinationAnimalTag(Object tag) {
+    return 'ٹیگ: $tag';
+  }
+
+  @override
+  String get optional => 'اختیاری';
+
+  @override
+  String get animalWeight => 'وزن';
+
+  @override
+  String get animalWeightHint => 'وزن کلوگرام میں درج کریں';
+
+  @override
+  String get invalidAnimalWeight => 'وزن صفر کلوگرام سے زیادہ درج کریں۔';
+
+  @override
+  String get duplicateAnimalTag =>
+      'یہ شناختی نمبر آپ کے فارم پر پہلے سے موجود ہے۔ براہِ کرم دوسرا نمبر درج کریں۔';
+
+  @override
+  String get animalSaveFailed =>
+      'جانور محفوظ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔';
+
+  @override
+  String get photoSelectionFailed =>
+      'تصویر منتخب نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔';
 }

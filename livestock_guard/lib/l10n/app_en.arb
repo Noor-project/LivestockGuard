@@ -166,15 +166,226 @@
   "profileSaved": "Profile updated",
   "emailReadOnly": "Email is your login and cannot be changed here",
 
-  "editProfile": "Edit profile",
-  "profileEditSubtitle": "Update your name and phone number",
-  "saveChanges": "Save changes",
-  "profileSaved": "Profile updated",
-  "emailReadOnly": "Email is your login and cannot be changed here",
-
-  "editProfile": "Edit profile",
-  "profileEditSubtitle": "Update your name and phone number",
-  "saveChanges": "Save changes",
-  "profileSaved": "Profile updated",
-  "emailReadOnly": "Email is your login and cannot be changed here"
+  "animalDetails": "Animal Details",
+  "animalName": "Animal Name",
+  "tagNumber": "Tag Number",
+  "tagLabel": "Tag",
+  "species": "Species",
+  "animalType": "Animal Type",
+  "cattle": "Cattle",
+  "buffaloes": "Buffaloes",
+  "goats": "Goats",
+  "breed": "Breed",
+  "sex": "Sex",
+  "male": "Male",
+  "female": "Female",
+  "dateOfBirth": "Date of Birth",
+  "age": "Age",
+  "notProvided": "Not provided",
+  "invalidDate": "Invalid date",
+  "lessThanOneMonth": "Less than 1 month",
+  "month": "month",
+  "months": "months",
+  "year": "year",
+  "years": "years",
+  "deleteAnimalQuestion": "Delete Animal?",
+  "deleteAnimalPrompt": "Are you sure you want to delete {name} from your animal records?",
+  "@deleteAnimalPrompt": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "searchAnimals": "Search animals",
+  "allAnimals": "All",
+  "noAnimalsYet": "No animals added yet",
+  "save": "Save",
+  "cancel": "Cancel",
+  "edit": "Edit",
+  "delete": "Delete",
+  "deleteAnimal": "Delete Animal",
+  "deleteAnimalConfirmation": "Are you sure you want to delete this animal?",
+  "animalAdded": "Animal added successfully",
+  "animalUpdated": "Animal updated successfully",
+  "animalDeleted": "Animal deleted successfully",
+  "requiredField": "This field is required",
+  "manageLivestock": "Manage your livestock with ease",
+  "animalsOnFarm": "{count} animals on your farm",
+  "@animalsOnFarm": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "animalOnFarm": "{count} animal on your farm",
+  "@animalOnFarm": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "searchNameOrTag": "Search name or tag number...",
+  "yourAnimals": "Your Animals",
+  "found": "found",
+  "allCategories": "All animals",
+  "noAnimalsFound": "No animals found",
+  "tryAnotherSearch": "Try another name, tag number, or category.",
+  "addFirstAnimalDescription": "Add your first animal to start managing its health, vaccinations and more.",
+  "tagWithNumber": "Tag {tag}",
+  "@tagWithNumber": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "animalInformation": "Animal Information",
+  "addAnimalDescription": "Enter the details of your new animal.",
+  "addPhoto": "Add Photo",
+  "takePhoto": "Take a photo",
+  "chooseFromGallery": "Choose from gallery",
+  "removePhoto": "Remove photo",
+  "unableToSelectPhoto": "Unable to select photo: {error}",
+  "@unableToSelectPhoto": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "selectDateOfBirth": "Select date of birth",
+  "selectAnimalType": "Select animal type",
+  "selectSex": "Select sex",
+  "enterAnimalName": "Enter animal name",
+  "animalNameHint": "e.g. Bella",
+  "tagNumberHint": "e.g. COW-001",
+  "enterIdentificationNumber": "Enter an identification number",
+  "chooseDateOfBirth": "Choose date of birth",
+  "enterBreed": "Enter breed",
+  "selectAnimalTypeAndSex": "Please select animal type and sex.",
+  "saving": "Saving...",
+  "saveAnimal": "Save Animal",
+  "vaccinationTitle": "Vaccination",
+  "vaccinationSubtitle": "Keep your animals protected",
+  "vaccinationViewStatusFor": "View vaccination status for",
+  "vaccinationAllAnimals": "All animals",
+  "vaccinationOverdue": "Overdue",
+  "vaccinationCompleted": "Completed",
+  "vaccinationExtraDoses": "Extra Doses",
+  "vaccinationRecords": "Vaccination Records",
+  "vaccinationOverdueRecords": "Overdue Records",
+  "vaccinationCompletedRecords": "Completed Records",
+  "vaccinationExtraDoseRecords": "Extra Dose Records",
+  "vaccinationRecordCount": "{count} records",
+  "@vaccinationRecordCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "vaccinationAdd": "Add Vaccination",
+  "vaccinationAddAnimalFirst": "Please add an animal before recording a vaccination.",
+  "vaccinationSaved": "Vaccination record saved successfully.",
+  "vaccinationSaveError": "Unable to save vaccination: {error}",
+  "@vaccinationSaveError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "vaccinationMarkCompletedQuestion": "Mark course as completed?",
+  "vaccinationMarkCompletedConfirm": "Mark {vaccine} for {tag} as completed? Only do this when the required course has actually been completed.",
+  "@vaccinationMarkCompletedConfirm": {
+    "placeholders": {
+      "vaccine": {},
+      "tag": {}
+    }
+  },
+  "vaccinationMarkCompleted": "Mark completed",
+  "vaccinationCourseMarkedCompleted": "Vaccination course marked completed.",
+  "vaccinationDeleteQuestion": "Delete vaccination record?",
+  "vaccinationDeleteConfirm": "This record will be removed from your vaccination history.",
+  "vaccinationDelete": "Delete",
+  "vaccinationDeleted": "Vaccination record deleted.",
+  "vaccinationCancel": "Cancel",
+  "vaccinationSave": "Save",
+  "vaccinationNotSet": "Not set",
+  "vaccinationNoNextDose": "No next dose",
+  "vaccinationDueToday": "Due today",
+  "vaccinationUpcoming": "Upcoming",
+  "vaccinationExtraDose": "Extra dose",
+  "vaccinationGivenDate": "Given: {date}",
+  "@vaccinationGivenDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "vaccinationNextDate": "Next: {date}",
+  "@vaccinationNextDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "vaccinationGivenBy": "Given by: {name}",
+  "@vaccinationGivenBy": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "vaccinationCourseCompleted": "Course completed",
+  "vaccinationLoading": "Loading vaccination records...",
+  "vaccinationLoadError": "Could not load vaccination records.",
+  "vaccinationTryAgain": "Please try again.",
+  "vaccinationRetry": "Retry",
+  "vaccinationNoOverdue": "No overdue vaccinations for this selection.",
+  "vaccinationNoCompleted": "No completed vaccinations for this selection.",
+  "vaccinationNoExtraDoses": "No extra or booster doses for this selection.",
+  "vaccinationEmpty": "Vaccination records will appear here.",
+  "vaccinationShowAll": "Show all records",
+  "vaccinationSelectDate": "Select date",
+  "vaccinationSelectNextDoseDate": "Select next dose date",
+  "vaccinationSelectDateGiven": "Select date given",
+  "vaccinationVaccineDisease": "Vaccine / disease",
+  "vaccinationVetAdvice": "Confirm vaccine and timing with a vet.",
+  "vaccinationSelectVaccine": "Select a vaccine",
+  "vaccinationSelectAnimal": "Select animal",
+  "vaccinationEnterVaccineName": "Enter vaccine name",
+  "vaccinationVetRecommended": "As recommended by your veterinarian",
+  "vaccinationEnterVaccineError": "Enter the vaccine name",
+  "vaccinationDateGiven": "Date given",
+  "vaccinationNextDoseOptional": "Next dose (optional)",
+  "vaccinationExtraBooster": "Extra / booster dose",
+  "vaccinationGivenByOptional": "Given by (optional)",
+  "vaccinationDisclaimer": "This is a record-keeping tool, not a diagnosis. Ask a veterinarian to confirm vaccine choice and timing.",
+  "vaccinationNextDateError": "Next dose date cannot be before the date given.",
+  "vaccinationFormSelectAnimalError": "Select an animal",
+  "vaccinationEmptyDueTitle": "No due or upcoming vaccines",
+  "vaccinationEmptyDueDescription": "Vaccines with a next due date will appear here.",
+  "vaccinationDueSubtitle": "Keep track of your animals’ next vaccinations.",
+  "vaccinationNextDoseLabel": "Next dose: {date}",
+  "@vaccinationNextDoseLabel": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "vaccinationOverdueBy": "Overdue by {days} {unit}",
+  "@vaccinationOverdueBy": {
+    "placeholders": {
+      "days": { "type": "int" },
+      "unit": {}
+    }
+  },
+  "vaccinationDueTomorrow": "Due tomorrow",
+  "vaccinationDueInDays": "Due in {days} days",
+  "@vaccinationDueInDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "vaccinationDay": "day",
+  "vaccinationDays": "days",
+  "vaccinationAnimalTag": "Tag: {tag}",
+  "@vaccinationAnimalTag": {
+    "placeholders": {
+      "tag": {}
+    }
+  },
+  "optional": "Optional",
+  "animalWeight": "Weight",
+  "animalWeightHint": "Enter weight in kilograms",
+  "invalidAnimalWeight": "Enter a weight greater than 0 kg.",
+  "duplicateAnimalTag": "This animal tag already exists on your farm. Please enter a different tag.",
+  "animalSaveFailed": "Could not save the animal. Please try again.",
+  "photoSelectionFailed": "Unable to select the photo. Please try again."
 }

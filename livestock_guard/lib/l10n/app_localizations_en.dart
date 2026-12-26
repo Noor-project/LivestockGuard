@@ -402,4 +402,483 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailReadOnly => 'Email is your login and cannot be changed here';
+
+  @override
+  String get animalDetails => 'Animal Details';
+
+  @override
+  String get animalName => 'Animal Name';
+
+  @override
+  String get tagNumber => 'Tag Number';
+
+  @override
+  String get tagLabel => 'Tag';
+
+  @override
+  String get species => 'Species';
+
+  @override
+  String get animalType => 'Animal Type';
+
+  @override
+  String get cattle => 'Cattle';
+
+  @override
+  String get buffaloes => 'Buffaloes';
+
+  @override
+  String get goats => 'Goats';
+
+  @override
+  String get breed => 'Breed';
+
+  @override
+  String get sex => 'Sex';
+
+  @override
+  String get male => 'Male';
+
+  @override
+  String get female => 'Female';
+
+  @override
+  String get dateOfBirth => 'Date of Birth';
+
+  @override
+  String get age => 'Age';
+
+  @override
+  String get notProvided => 'Not provided';
+
+  @override
+  String get invalidDate => 'Invalid date';
+
+  @override
+  String get lessThanOneMonth => 'Less than 1 month';
+
+  @override
+  String get month => 'month';
+
+  @override
+  String get months => 'months';
+
+  @override
+  String get year => 'year';
+
+  @override
+  String get years => 'years';
+
+  @override
+  String get deleteAnimalQuestion => 'Delete Animal?';
+
+  @override
+  String deleteAnimalPrompt(String name) {
+    return 'Are you sure you want to delete $name from your animal records?';
+  }
+
+  @override
+  String get searchAnimals => 'Search animals';
+
+  @override
+  String get allAnimals => 'All';
+
+  @override
+  String get noAnimalsYet => 'No animals added yet';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deleteAnimal => 'Delete Animal';
+
+  @override
+  String get deleteAnimalConfirmation =>
+      'Are you sure you want to delete this animal?';
+
+  @override
+  String get animalAdded => 'Animal added successfully';
+
+  @override
+  String get animalUpdated => 'Animal updated successfully';
+
+  @override
+  String get animalDeleted => 'Animal deleted successfully';
+
+  @override
+  String get requiredField => 'This field is required';
+
+  @override
+  String get manageLivestock => 'Manage your livestock with ease';
+
+  @override
+  String animalsOnFarm(int count) {
+    return '$count animals on your farm';
+  }
+
+  @override
+  String animalOnFarm(int count) {
+    return '$count animal on your farm';
+  }
+
+  @override
+  String get searchNameOrTag => 'Search name or tag number...';
+
+  @override
+  String get yourAnimals => 'Your Animals';
+
+  @override
+  String get found => 'found';
+
+  @override
+  String get allCategories => 'All animals';
+
+  @override
+  String get noAnimalsFound => 'No animals found';
+
+  @override
+  String get tryAnotherSearch => 'Try another name, tag number, or category.';
+
+  @override
+  String get addFirstAnimalDescription =>
+      'Add your first animal to start managing its health, vaccinations and more.';
+
+  @override
+  String tagWithNumber(String tag) {
+    return 'Tag $tag';
+  }
+
+  @override
+  String get animalInformation => 'Animal Information';
+
+  @override
+  String get addAnimalDescription => 'Enter the details of your new animal.';
+
+  @override
+  String get addPhoto => 'Add Photo';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get chooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String unableToSelectPhoto(String error) {
+    return 'Unable to select photo: $error';
+  }
+
+  @override
+  String get selectDateOfBirth => 'Select date of birth';
+
+  @override
+  String get selectAnimalType => 'Select animal type';
+
+  @override
+  String get selectSex => 'Select sex';
+
+  @override
+  String get enterAnimalName => 'Enter animal name';
+
+  @override
+  String get animalNameHint => 'e.g. Bella';
+
+  @override
+  String get tagNumberHint => 'e.g. COW-001';
+
+  @override
+  String get enterIdentificationNumber => 'Enter an identification number';
+
+  @override
+  String get chooseDateOfBirth => 'Choose date of birth';
+
+  @override
+  String get enterBreed => 'Enter breed';
+
+  @override
+  String get selectAnimalTypeAndSex => 'Please select animal type and sex.';
+
+  @override
+  String get saving => 'Saving...';
+
+  @override
+  String get saveAnimal => 'Save Animal';
+
+  @override
+  String get vaccinationTitle => 'Vaccination';
+
+  @override
+  String get vaccinationSubtitle => 'Keep your animals protected';
+
+  @override
+  String get vaccinationViewStatusFor => 'View vaccination status for';
+
+  @override
+  String get vaccinationAllAnimals => 'All animals';
+
+  @override
+  String get vaccinationOverdue => 'Overdue';
+
+  @override
+  String get vaccinationCompleted => 'Completed';
+
+  @override
+  String get vaccinationExtraDoses => 'Extra Doses';
+
+  @override
+  String get vaccinationRecords => 'Vaccination Records';
+
+  @override
+  String get vaccinationOverdueRecords => 'Overdue Records';
+
+  @override
+  String get vaccinationCompletedRecords => 'Completed Records';
+
+  @override
+  String get vaccinationExtraDoseRecords => 'Extra Dose Records';
+
+  @override
+  String vaccinationRecordCount(int count) {
+    return '$count records';
+  }
+
+  @override
+  String get vaccinationAdd => 'Add Vaccination';
+
+  @override
+  String get vaccinationAddAnimalFirst =>
+      'Please add an animal before recording a vaccination.';
+
+  @override
+  String get vaccinationSaved => 'Vaccination record saved successfully.';
+
+  @override
+  String vaccinationSaveError(Object error) {
+    return 'Unable to save vaccination: $error';
+  }
+
+  @override
+  String get vaccinationMarkCompletedQuestion => 'Mark course as completed?';
+
+  @override
+  String vaccinationMarkCompletedConfirm(Object vaccine, Object tag) {
+    return 'Mark $vaccine for $tag as completed? Only do this when the required course has actually been completed.';
+  }
+
+  @override
+  String get vaccinationMarkCompleted => 'Mark completed';
+
+  @override
+  String get vaccinationCourseMarkedCompleted =>
+      'Vaccination course marked completed.';
+
+  @override
+  String get vaccinationDeleteQuestion => 'Delete vaccination record?';
+
+  @override
+  String get vaccinationDeleteConfirm =>
+      'This record will be removed from your vaccination history.';
+
+  @override
+  String get vaccinationDelete => 'Delete';
+
+  @override
+  String get vaccinationDeleted => 'Vaccination record deleted.';
+
+  @override
+  String get vaccinationCancel => 'Cancel';
+
+  @override
+  String get vaccinationSave => 'Save';
+
+  @override
+  String get vaccinationNotSet => 'Not set';
+
+  @override
+  String get vaccinationNoNextDose => 'No next dose';
+
+  @override
+  String get vaccinationDueToday => 'Due today';
+
+  @override
+  String get vaccinationUpcoming => 'Upcoming';
+
+  @override
+  String get vaccinationExtraDose => 'Extra dose';
+
+  @override
+  String vaccinationGivenDate(Object date) {
+    return 'Given: $date';
+  }
+
+  @override
+  String vaccinationNextDate(Object date) {
+    return 'Next: $date';
+  }
+
+  @override
+  String vaccinationGivenBy(Object name) {
+    return 'Given by: $name';
+  }
+
+  @override
+  String get vaccinationCourseCompleted => 'Course completed';
+
+  @override
+  String get vaccinationLoading => 'Loading vaccination records...';
+
+  @override
+  String get vaccinationLoadError => 'Could not load vaccination records.';
+
+  @override
+  String get vaccinationTryAgain => 'Please try again.';
+
+  @override
+  String get vaccinationRetry => 'Retry';
+
+  @override
+  String get vaccinationNoOverdue =>
+      'No overdue vaccinations for this selection.';
+
+  @override
+  String get vaccinationNoCompleted =>
+      'No completed vaccinations for this selection.';
+
+  @override
+  String get vaccinationNoExtraDoses =>
+      'No extra or booster doses for this selection.';
+
+  @override
+  String get vaccinationEmpty => 'Vaccination records will appear here.';
+
+  @override
+  String get vaccinationShowAll => 'Show all records';
+
+  @override
+  String get vaccinationSelectDate => 'Select date';
+
+  @override
+  String get vaccinationSelectNextDoseDate => 'Select next dose date';
+
+  @override
+  String get vaccinationSelectDateGiven => 'Select date given';
+
+  @override
+  String get vaccinationVaccineDisease => 'Vaccine / disease';
+
+  @override
+  String get vaccinationVetAdvice => 'Confirm vaccine and timing with a vet.';
+
+  @override
+  String get vaccinationSelectVaccine => 'Select a vaccine';
+
+  @override
+  String get vaccinationSelectAnimal => 'Select animal';
+
+  @override
+  String get vaccinationEnterVaccineName => 'Enter vaccine name';
+
+  @override
+  String get vaccinationVetRecommended => 'As recommended by your veterinarian';
+
+  @override
+  String get vaccinationEnterVaccineError => 'Enter the vaccine name';
+
+  @override
+  String get vaccinationDateGiven => 'Date given';
+
+  @override
+  String get vaccinationNextDoseOptional => 'Next dose (optional)';
+
+  @override
+  String get vaccinationExtraBooster => 'Extra / booster dose';
+
+  @override
+  String get vaccinationGivenByOptional => 'Given by (optional)';
+
+  @override
+  String get vaccinationDisclaimer =>
+      'This is a record-keeping tool, not a diagnosis. Ask a veterinarian to confirm vaccine choice and timing.';
+
+  @override
+  String get vaccinationNextDateError =>
+      'Next dose date cannot be before the date given.';
+
+  @override
+  String get vaccinationFormSelectAnimalError => 'Select an animal';
+
+  @override
+  String get vaccinationEmptyDueTitle => 'No due or upcoming vaccines';
+
+  @override
+  String get vaccinationEmptyDueDescription =>
+      'Vaccines with a next due date will appear here.';
+
+  @override
+  String get vaccinationDueSubtitle =>
+      'Keep track of your animals’ next vaccinations.';
+
+  @override
+  String vaccinationNextDoseLabel(Object date) {
+    return 'Next dose: $date';
+  }
+
+  @override
+  String vaccinationOverdueBy(int days, Object unit) {
+    return 'Overdue by $days $unit';
+  }
+
+  @override
+  String get vaccinationDueTomorrow => 'Due tomorrow';
+
+  @override
+  String vaccinationDueInDays(int days) {
+    return 'Due in $days days';
+  }
+
+  @override
+  String get vaccinationDay => 'day';
+
+  @override
+  String get vaccinationDays => 'days';
+
+  @override
+  String vaccinationAnimalTag(Object tag) {
+    return 'Tag: $tag';
+  }
+
+  @override
+  String get optional => 'Optional';
+
+  @override
+  String get animalWeight => 'Weight';
+
+  @override
+  String get animalWeightHint => 'Enter weight in kilograms';
+
+  @override
+  String get invalidAnimalWeight => 'Enter a weight greater than 0 kg.';
+
+  @override
+  String get duplicateAnimalTag =>
+      'This animal tag already exists on your farm. Please enter a different tag.';
+
+  @override
+  String get animalSaveFailed => 'Could not save the animal. Please try again.';
+
+  @override
+  String get photoSelectionFailed =>
+      'Unable to select the photo. Please try again.';
 }

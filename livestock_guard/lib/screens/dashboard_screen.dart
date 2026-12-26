@@ -13,7 +13,14 @@ import '../theme/theme_controller.dart';
 import '../widgets/app_card.dart';
 import '../feed_module/feed_module.dart';
 
-// What the dashboard needs to show about the farmer and the farm
+import 'animals_screen.dart';
+import 'add_animal_screen.dart';
+import 'vaccination_screen.dart';
+import 'vaccines_due_screen.dart';
+import 'animal_store.dart';
+import 'vaccination_store.dart';
+
+// Information about the logged-in farmer and their farm.
 class _Profile {
   _Profile({
     required this.name,
@@ -26,7 +33,7 @@ class _Profile {
     this.loaded = true,
   });
 
-  final bool loaded; // false while the farm is still being read
+  final bool loaded;
   final String name;
   final String email;
   final String phone;
@@ -35,7 +42,7 @@ class _Profile {
   final String? farmType;
   final ImageProvider? farmPhoto;
 
-  bool get hasFarm => farmName != null;
+  bool get hasFarm => farmName != null && farmName!.isNotEmpty;
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -52,80 +59,134 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Show the name from the login at once; the farm arrives a moment later
-    final u = FirebaseAuth.instance.currentUser;
+
+    final user = FirebaseAuth.instance.currentUser;
+
     _profile = _Profile(
-      name: u?.displayName ?? '',
-      email: u?.email ?? '',
+      name: user?.displayName ?? '',
+      email: user?.email ?? '',
       phone: '',
       loaded: false,
     );
-    // One language switch for the whole app (also used by the feed module)
+
+    // One language switch for the whole app (also used by the feed module).
     FeedModule.shareLanguage(LocaleController.locale, LocaleController.set);
+
     _load();
+    _loadDashboardRecords();
   }
 
-  // Reads users/{uid} and the farm owned by this user
+  // Load animal and vaccination records for the dashboard.
+  Future<void> _loadDashboardRecords() async {
+    try {
+      await AnimalStore.loadAnimals();
+    } catch (e) {
+      debugPrint('Could not load dashboard animals: $e');
+    }
+
+    try {
+      await VaccinationStore.loadVaccinations();
+    } catch (e) {
+      debugPrint('Could not load dashboard vaccinations: $e');
+    }
+  }
+
+  // Load the farmer's information and farm information from Firestore.
   Future<void> _load() async {
     final user = FirebaseAuth.instance.currentUser;
+
     if (user == null) return;
 
-    Map<String, dynamic>? u;
-    Map<String, dynamic>? f;
+    Map<String, dynamic>? userData;
+    Map<String, dynamic>? farmData;
     String? farmId;
+
     try {
       final db = FirebaseFirestore.instance;
+
       final userDoc = await db.collection('users').doc(user.uid).get();
-      u = userDoc.data();
+      userData = userDoc.data();
+
       final farms = await db
           .collection('farms')
           .where('ownerId', isEqualTo: user.uid)
           .limit(1)
           .get();
+
       if (farms.docs.isNotEmpty) {
-        f = farms.docs.first.data();
+        farmData = farms.docs.first.data();
         farmId = farms.docs.first.id;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Could not load dashboard profile: $e');
+    }
 
-    final b64 = f?['photoBase64'] as String?;
     ImageProvider? photo;
-    if (b64 != null && b64.isNotEmpty) photo = MemoryImage(base64Decode(b64));
+
+    final base64Photo = farmData?['photoBase64'] as String?;
+
+    if (base64Photo != null && base64Photo.isNotEmpty) {
+      try {
+        photo = MemoryImage(base64Decode(base64Photo));
+      } catch (e) {
+        debugPrint('Could not load farm photo: $e');
+      }
+    }
 
     if (!mounted) return;
+
     setState(() {
       _profile = _Profile(
-        name: (u?['name'] as String?) ?? user.displayName ?? '',
-        email: (u?['email'] as String?) ?? user.email ?? '',
-        phone: (u?['phone'] as String?) ?? '',
-        farmName: f?['name'] as String?,
-        farmLocation: f?['location'] as String?,
-        farmType: f?['farmType'] as String?,
+        name: (userData?['name'] as String?) ?? user.displayName ?? '',
+        email: (userData?['email'] as String?) ?? user.email ?? '',
+        phone: (userData?['phone'] as String?) ?? '',
+        farmName: farmData?['name'] as String?,
+        farmLocation: farmData?['location'] as String?,
+        farmType: farmData?['farmType'] as String?,
         farmPhoto: photo,
       );
     });
-    // Tell the feed module which farm to read
+
+    // Tell the feed module which farm to read.
     if (farmId != null) FeedModule.init(farmId: farmId);
   }
 
-  // Opens the farm profile, or the setup form if there is no farm yet
+  // Open the farm profile or farm setup screen.
   Future<void> _openFarm() async {
-    final has = _profile?.hasFarm ?? false;
-    await Navigator.pushNamed(context, has ? '/farm-profile' : '/farm-setup');
-    _load();
+    final hasFarm = _profile?.hasFarm ?? false;
+
+    await Navigator.pushNamed(
+      context,
+      hasFarm ? '/farm-profile' : '/farm-setup',
+    );
+
+    if (mounted) {
+      _load();
+    }
   }
 
-  // Opens Edit profile, then reloads so the new name and phone show
+  // Open the edit profile screen.
   Future<void> _editProfile() async {
     await Navigator.pushNamed(context, '/edit-profile');
-    _load();
+
+    if (mounted) {
+      _load();
+    }
   }
 
+  // Sign out the current user.
   Future<void> _logout() async {
     await FeedModule.stop();
     await FirebaseAuth.instance.signOut();
+
     if (!mounted) return;
+
     Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+  }
+
+  // Open a screen without replacing the dashboard.
+  void _openScreen(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -137,13 +198,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
+          // Tab 0: Home.
           _HomeTab(
             profile: p,
             onOpenFarm: _openFarm,
             onOpenFeed: () => setState(() => _tab = 2),
+            onAddAnimal: () {
+              _openScreen(const AddAnimalScreen());
+            },
+            onOpenAnimals: () {
+              _openScreen(const AnimalsScreen());
+            },
+            onOpenVaccination: () {
+              _openScreen(const VaccinationScreen());
+            },
+            onOpenDueVaccines: () {
+              _openScreen(const VaccinesDueScreen());
+            },
           ),
-          _ComingSoonTab(icon: Icons.pets_outlined, title: l.animals),
+
+          // Tab 1: Animals (Minahal's part).
+          const AnimalsScreen(),
+
+          // Tab 2: Feed module (Khadija's part).
           const FeedModule(),
+
+          // Tab 3: Profile.
           _ProfileTab(
             profile: p,
             onOpenFarm: _openFarm,
@@ -154,7 +234,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (index) {
+          setState(() {
+            _tab = index;
+          });
+        },
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
@@ -182,22 +266,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-// ------------------------------------------------------------------ Home tab
-// The teal header is the same in light and dark mode, so its text uses the
-// brand ivory colour (the theme's onPrimary turns dark in dark mode).
+// ---------------------------------------------------------------------------
+// Home tab
+// ---------------------------------------------------------------------------
+
 class _HomeTab extends StatelessWidget {
   const _HomeTab({
     required this.profile,
     required this.onOpenFarm,
     required this.onOpenFeed,
+    required this.onAddAnimal,
+    required this.onOpenAnimals,
+    required this.onOpenVaccination,
+    required this.onOpenDueVaccines,
   });
 
   final _Profile? profile;
   final VoidCallback onOpenFarm;
   final VoidCallback onOpenFeed;
+  final VoidCallback onAddAnimal;
+  final VoidCallback onOpenAnimals;
+  final VoidCallback onOpenVaccination;
+  final VoidCallback onOpenDueVaccines;
 
   void _soon(BuildContext context, String name) {
     final l = AppLocalizations.of(context)!;
+
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l.soonMessage(name))));
   }
@@ -207,12 +301,13 @@ class _HomeTab extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final p = profile;
+
     final name = (p == null || p.name.isEmpty) ? l.farmerDefault : p.name;
 
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        // Teal header: greeting, name and one slim farm line
+        // Header and farm shortcut.
         Container(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           decoration: const BoxDecoration(
@@ -257,7 +352,7 @@ class _HomeTab extends StatelessWidget {
                             (p != null && !p.loaded)
                                 ? ''
                                 : (p?.hasFarm ?? false)
-                                ? '${p!.farmName}  •  ${p.farmLocation ?? l.locationNotSet}'
+                                ? '${p!.farmName} • ${p.farmLocation ?? l.locationNotSet}'
                                 : l.addYourFarm,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -275,49 +370,79 @@ class _HomeTab extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 16),
+
         const _VerifyEmailBanner(),
 
-        // Stat cards (sample numbers until the real data is connected)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.pets,
-                  value: '24',
-                  label: l.myAnimals,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AlertCounts(
-                  builder: (context, low, due) => _StatCard(
-                    icon: Icons.vaccines_outlined,
-                    value: due,
-                    label: l.vaccinesDue,
-                    warn: true,
+        // Dashboard statistics.
+        ValueListenableBuilder<List<AnimalRecord>>(
+          valueListenable: AnimalStore.animals,
+          builder: (context, animals, _) {
+            return ValueListenableBuilder<List<VaccinationRecord>>(
+              valueListenable: VaccinationStore.vaccinations,
+              builder: (context, vaccinations, _) {
+                final now = DateTime.now();
+                final today = DateTime(now.year, now.month, now.day);
+
+                final vaccinesDue = vaccinations.where((record) {
+                  if (record.courseCompleted || record.nextDueDate == null) {
+                    return false;
+                  }
+
+                  final due = record.nextDueDate!;
+                  final dueDay = DateTime(due.year, due.month, due.day);
+
+                  // Count vaccines due today or already overdue.
+                  return !dueDay.isAfter(today);
+                }).length;
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.pets,
+                          value: animals.length.toString(),
+                          label: l.myAnimals,
+                          onTap: onOpenAnimals,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.vaccines_outlined,
+                          value: vaccinesDue.toString(),
+                          label: l.vaccinesDue,
+                          warn: vaccinesDue > 0,
+                          onTap: onOpenDueVaccines,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        // Low feed count comes from Khadija's feed module.
+                        child: AlertCounts(
+                          builder: (context, low, due) => _StatCard(
+                            icon: Icons.grass,
+                            value: low,
+                            label: l.lowFeed,
+                            warn: true,
+                            onTap: onOpenFeed,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AlertCounts(
-                  builder: (context, low, due) => _StatCard(
-                    icon: Icons.grass,
-                    value: low,
-                    label: l.lowFeed,
-                    warn: true,
-                  ),
-                ),
-              ),
-            ],
-          ),
+                );
+              },
+            );
+          },
         ),
+
         const SizedBox(height: 24),
 
-        // Quick actions
+        // Quick actions.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -325,7 +450,9 @@ class _HomeTab extends StatelessWidget {
             style: AppText.sectionTitle.copyWith(color: scheme.onSurface),
           ),
         ),
+
         const SizedBox(height: 12),
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
@@ -333,13 +460,13 @@ class _HomeTab extends StatelessWidget {
               _ActionTile(
                 icon: Icons.add_circle_outline,
                 label: l.addAnimal,
-                onTap: () => _soon(context, l.addAnimal),
+                onTap: onAddAnimal,
               ),
               const SizedBox(width: 12),
               _ActionTile(
                 icon: Icons.vaccines_outlined,
                 label: l.vaccines,
-                onTap: () => _soon(context, l.vaccines),
+                onTap: onOpenVaccination,
               ),
               const SizedBox(width: 12),
               _ActionTile(
@@ -356,9 +483,10 @@ class _HomeTab extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: 24),
 
-        // Needs attention (sample rows)
+        // Needs attention.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -366,16 +494,22 @@ class _HomeTab extends StatelessWidget {
             style: AppText.sectionTitle.copyWith(color: scheme.onSurface),
           ),
         ),
+
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: const FeedAttention(),
+          child: FeedAttention(onVaccineTap: onOpenDueVaccines),
         ),
+
         const SizedBox(height: 24),
       ],
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Dashboard statistic card
+// ---------------------------------------------------------------------------
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
@@ -383,17 +517,21 @@ class _StatCard extends StatelessWidget {
     required this.value,
     required this.label,
     this.warn = false,
+    this.onTap,
   });
 
   final IconData icon;
   final String value;
   final String label;
   final bool warn;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+
     return AppCard(
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -430,6 +568,10 @@ class _StatCard extends StatelessWidget {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Quick action tile
+// ---------------------------------------------------------------------------
+
 class _ActionTile extends StatelessWidget {
   const _ActionTile({
     required this.icon,
@@ -444,6 +586,7 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -474,41 +617,10 @@ class _ActionTile extends StatelessWidget {
   }
 }
 
-// Placeholder for the tabs Minahal and Khadija will build
-class _ComingSoonTab extends StatelessWidget {
-  const _ComingSoonTab({required this.icon, required this.title});
+// ---------------------------------------------------------------------------
+// Profile tab
+// ---------------------------------------------------------------------------
 
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: scheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: AppText.sectionTitle.copyWith(color: scheme.onSurface),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l.comingSoon,
-              style: AppText.secondary.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// --------------------------------------------------------------- Profile tab
 class _ProfileTab extends StatelessWidget {
   const _ProfileTab({
     required this.profile,
@@ -527,13 +639,14 @@ class _ProfileTab extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final p = profile;
+
     final name = (p == null || p.name.isEmpty) ? l.farmerDefault : p.name;
-    final initial = name.characters.first.toUpperCase();
+    final initial = name.isEmpty ? 'F' : name.characters.first.toUpperCase();
 
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        // Teal header with the avatar (ivory text, readable in both themes)
+        // Profile header.
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -577,9 +690,10 @@ class _ProfileTab extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 24),
 
-        // Edit profile
+        // Edit profile.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: AppCard(
@@ -604,9 +718,10 @@ class _ProfileTab extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 24),
 
-        // Farm section: one card
+        // Farm section.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -614,14 +729,17 @@ class _ProfileTab extends StatelessWidget {
             style: AppText.sectionTitle.copyWith(color: scheme.onSurface),
           ),
         ),
+
         const SizedBox(height: 12),
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: _FarmCard(profile: p, onTap: onOpenFarm),
         ),
+
         const SizedBox(height: 24),
 
-        // Preferences: language
+        // Language settings.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -629,7 +747,9 @@ class _ProfileTab extends StatelessWidget {
             style: AppText.sectionTitle.copyWith(color: scheme.onSurface),
           ),
         ),
+
         const SizedBox(height: 12),
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: AppCard(
@@ -662,8 +782,9 @@ class _ProfileTab extends StatelessWidget {
                           ButtonSegment(value: 'ur', label: Text('اردو')),
                         ],
                         selected: {locale.languageCode},
-                        onSelectionChanged: (s) =>
-                            LocaleController.set(s.first),
+                        onSelectionChanged: (selection) {
+                          LocaleController.set(selection.first);
+                        },
                       );
                     },
                   ),
@@ -672,32 +793,38 @@ class _ProfileTab extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 24),
 
-        // Dark mode
+        // Dark mode.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: AppCard(
             child: ValueListenableBuilder<ThemeMode>(
               valueListenable: ThemeController.mode,
-              builder: (context, mode, _) => SwitchListTile(
-                secondary: Icon(
-                  Icons.dark_mode_outlined,
-                  color: scheme.onSurfaceVariant,
-                ),
-                title: Text(
-                  l.darkMode,
-                  style: AppText.cardTitle.copyWith(color: scheme.onSurface),
-                ),
-                value: mode == ThemeMode.dark,
-                onChanged: (_) => ThemeController.toggle(),
-              ),
+              builder: (context, mode, _) {
+                return SwitchListTile(
+                  secondary: Icon(
+                    Icons.dark_mode_outlined,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    l.darkMode,
+                    style: AppText.cardTitle.copyWith(color: scheme.onSurface),
+                  ),
+                  value: mode == ThemeMode.dark,
+                  onChanged: (_) {
+                    ThemeController.toggle();
+                  },
+                );
+              },
             ),
           ),
         ),
+
         const SizedBox(height: 24),
 
-        // Logout
+        // Logout.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: OutlinedButton.icon(
@@ -710,11 +837,16 @@ class _ProfileTab extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 24),
       ],
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Farm card
+// ---------------------------------------------------------------------------
 
 class _FarmCard extends StatelessWidget {
   const _FarmCard({required this.profile, required this.onTap});
@@ -728,10 +860,12 @@ class _FarmCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final p = profile;
 
-    // Still loading: keep the space, show nothing yet
-    if (p != null && !p.loaded) return const SizedBox(height: 64);
+    // Wait until the farm data has loaded.
+    if (p != null && !p.loaded) {
+      return const SizedBox(height: 64);
+    }
 
-    // No farm yet: one tile that opens the setup form
+    // No farm has been added yet.
     if (p == null || !p.hasFarm) {
       return AppCard(
         onTap: onTap,
@@ -766,6 +900,7 @@ class _FarmCard extends StatelessWidget {
     }
 
     final type = farmTypeLabel(l, p.farmType);
+
     return AppCard(
       onTap: onTap,
       child: Padding(
@@ -837,8 +972,10 @@ class _FarmCard extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------- Verify your email banner
-// Shows only while the email is not verified
+// ---------------------------------------------------------------------------
+// Email verification banner
+// ---------------------------------------------------------------------------
+
 class _VerifyEmailBanner extends StatefulWidget {
   const _VerifyEmailBanner();
 
@@ -849,16 +986,21 @@ class _VerifyEmailBanner extends StatefulWidget {
 class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
   bool _busy = false;
 
-  void _say(String Function(AppLocalizations l) text) {
+  void _say(String Function(AppLocalizations l) message) {
     if (!mounted) return;
+
     final l = AppLocalizations.of(context)!;
+
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text(l))));
+        .showSnackBar(SnackBar(content: Text(message(l))));
   }
 
-  // Sends the verification email again
+  // Resend the verification email.
   Future<void> _resend() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+    });
+
     try {
       await FirebaseAuth.instance.currentUser?.sendEmailVerification();
       debugPrint(
@@ -876,28 +1018,45 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
       debugPrint('Resend error: $e');
       _say((l) => l.authGenericError);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+        });
+      }
     }
   }
 
-  // Asks Firebase again whether the link was opened
+  // Check whether the email has been verified.
   Future<void> _check() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+    });
+
     try {
       await FirebaseAuth.instance.currentUser?.reload();
     } catch (_) {}
+
     if (!mounted) return;
-    setState(() => _busy = false);
-    final ok = FirebaseAuth.instance.currentUser?.emailVerified ?? false;
-    _say((l) => ok ? l.emailVerified : l.notVerifiedYet);
+
+    setState(() {
+      _busy = false;
+    });
+
+    final verified = FirebaseAuth.instance.currentUser?.emailVerified ?? false;
+
+    _say((l) => verified ? l.emailVerified : l.notVerifiedYet);
   }
 
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null || user.emailVerified) return const SizedBox.shrink();
+
+    if (user == null || user.emailVerified) {
+      return const SizedBox.shrink();
+    }
 
     final l = AppLocalizations.of(context)!;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Container(
@@ -932,8 +1091,6 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
               style: AppText.body.copyWith(color: AppColors.cautionText),
             ),
             const SizedBox(height: 8),
-            // Wrap (not Row): the theme makes buttons full width, which
-            // crashes a Row and leaves the Home tab blank
             Wrap(
               spacing: 8,
               runSpacing: 8,
