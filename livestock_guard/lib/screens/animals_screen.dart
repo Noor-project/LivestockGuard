@@ -7,9 +7,10 @@ import 'animal_store.dart';
 import 'animal_details_screen.dart';
 
 class AnimalsScreen extends StatefulWidget {
-  const AnimalsScreen({super.key, this.onBackToHome});
+  const AnimalsScreen({super.key, this.onBackToHome, this.showBack = true});
 
   final VoidCallback? onBackToHome;
+  final bool showBack;
 
   @override
   State<AnimalsScreen> createState() => _AnimalsScreenState();
@@ -124,6 +125,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final animals = _filteredAnimals;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -154,8 +156,13 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
               titleSpacing: 0,
               title: Row(
                 children: [
-                  _HeaderButton(icon: Icons.arrow_back_rounded, onTap: _goBack),
-                  const SizedBox(width: 12),
+                  if (widget.showBack) ...[
+                    _HeaderButton(
+                      icon: Icons.arrow_back_rounded,
+                      onTap: _goBack,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +205,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.muted,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -243,25 +250,29 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                               hintText: l.searchNameOrTag,
                               hintStyle: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.muted,
+                                color: colors.onSurfaceVariant,
                               ),
                               prefixIcon: Icon(
                                 Icons.search_rounded,
-                                color: AppColors.muted,
+                                color: colors.onSurfaceVariant,
                                 size: 23,
                               ),
                               filled: true,
-                              fillColor: AppColors.ivory,
+                              fillColor: colors.surface,
                               contentPadding: const EdgeInsets.symmetric(
                                 vertical: 14,
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(color: AppColors.border),
+                                borderSide: BorderSide(
+                                  color: colors.outlineVariant,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(color: AppColors.border),
+                                borderSide: BorderSide(
+                                  color: colors.outlineVariant,
+                                ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
@@ -281,7 +292,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                               _selectedSpecies = value;
                             });
                           },
-                          color: AppColors.ivory,
+                          color: colors.surface,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
@@ -306,7 +317,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                               vertical: 15,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.mist,
+                              color: colors.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Row(
@@ -314,7 +325,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                               children: [
                                 Icon(
                                   Icons.filter_list_rounded,
-                                  color: AppColors.primaryDark,
+                                  color: colors.onSurface,
                                   size: 19,
                                 ),
                                 const SizedBox(width: 3),
@@ -323,14 +334,14 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                                       ? l.allAnimals
                                       : _categoryName(_selectedSpecies, l),
                                   style: TextStyle(
-                                    color: AppColors.primaryDark,
+                                    color: colors.onSurface,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 12,
                                   ),
                                 ),
                                 Icon(
                                   Icons.keyboard_arrow_down_rounded,
-                                  color: AppColors.primaryDark,
+                                  color: colors.onSurface,
                                   size: 18,
                                 ),
                               ],
@@ -352,7 +363,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                             style: TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.primaryDark,
+                              color: colors.onSurface,
                             ),
                           ),
                         ),
@@ -361,7 +372,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.muted,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -445,6 +456,8 @@ class _AnimalCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
@@ -458,7 +471,7 @@ class _AnimalCategoryCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: AppColors.ivory,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -469,7 +482,7 @@ class _AnimalCategoryCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border,
+                color: selected ? AppColors.primary : colors.outlineVariant,
                 width: selected ? 1.2 : 0.8,
               ),
             ),
@@ -493,7 +506,7 @@ class _AnimalCategoryCard extends StatelessWidget {
                         return Icon(
                           Icons.pets_rounded,
                           size: 34,
-                          color: AppColors.muted,
+                          color: colors.onSurfaceVariant,
                         );
                       },
                     ),
@@ -510,7 +523,7 @@ class _AnimalCategoryCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primaryDark,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
@@ -554,6 +567,7 @@ class _EmptyAnimals extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
@@ -574,13 +588,13 @@ class _EmptyAnimals extends StatelessWidget {
                     width: 140,
                     height: 140,
                     decoration: BoxDecoration(
-                      color: AppColors.mist.withValues(alpha: 0.35),
+                      color: colors.surfaceContainerHighest,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.pets_rounded,
                       size: 65,
-                      color: AppColors.primaryDark,
+                      color: colors.onSurface,
                     ),
                   ),
                 );
@@ -594,7 +608,7 @@ class _EmptyAnimals extends StatelessWidget {
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: AppColors.primaryDark,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 9),
@@ -605,7 +619,7 @@ class _EmptyAnimals extends StatelessWidget {
               fontSize: 14,
               height: 1.5,
               fontWeight: FontWeight.w500,
-              color: AppColors.muted,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -644,14 +658,15 @@ class _AnimalListItem extends StatelessWidget {
     }
   }
 
-  Widget _photoPlaceholder() {
+  Widget _photoPlaceholder(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      color: AppColors.mist.withValues(alpha: 0.35),
+      color: colors.surfaceContainerHighest,
       alignment: Alignment.center,
       child: Icon(
         Icons.photo_camera_outlined,
         size: 28,
-        color: AppColors.primaryDark,
+        color: colors.onSurfaceVariant,
       ),
     );
   }
@@ -659,9 +674,10 @@ class _AnimalListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
 
     return Material(
-      color: AppColors.ivory,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -670,7 +686,7 @@ class _AnimalListItem extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: colors.outlineVariant),
           ),
           child: Row(
             children: [
@@ -684,10 +700,19 @@ class _AnimalListItem extends StatelessWidget {
                           animal.imageBytes!,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
-                            return _photoPlaceholder();
+                            return _photoPlaceholder(context);
                           },
                         )
-                      : _photoPlaceholder(),
+                      : (animal.imageUrl != null &&
+                            animal.imageUrl!.trim().isNotEmpty)
+                      ? Image.network(
+                          animal.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return _photoPlaceholder(context);
+                          },
+                        )
+                      : _photoPlaceholder(context),
                 ),
               ),
               const SizedBox(width: 14),
@@ -700,7 +725,7 @@ class _AnimalListItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.primaryDark,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -709,7 +734,7 @@ class _AnimalListItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.muted,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -719,7 +744,7 @@ class _AnimalListItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.charcoal,
+                        color: colors.onSurface,
                       ),
                     ),
                   ],
@@ -727,7 +752,7 @@ class _AnimalListItem extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.muted,
+                color: colors.onSurfaceVariant,
                 size: 26,
               ),
             ],

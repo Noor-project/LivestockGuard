@@ -11,6 +11,11 @@ const Color cream = Color(0xFFF8F6ED);
 const Color orange = Color(0xFFE46C1C);
 const Color ivory = Color(0xFFF8F6ED);
 
+const Color darkBackground = Color(0xFF121C1D);
+const Color darkCard = Color(0xFF1E2B2D);
+const Color darkBorder = Color(0xFF405456);
+const Color darkSecondaryText = Color(0xFFBECACA);
+
 class VaccineOption {
   final String name;
   final String urduDisease;
@@ -96,6 +101,22 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
   String? selectedAnimalTag;
   bool _isLoading = true;
   String? _loadError;
+
+  bool get isDarkMode => Theme.of(context).brightness == Brightness.dark;
+
+  Color get screenColor => isDarkMode ? darkBackground : cream;
+
+  Color get cardColor => isDarkMode ? darkCard : Colors.white;
+
+  Color get primaryTextColor => isDarkMode ? const Color(0xFFF1F5F5) : darkTeal;
+
+  Color get secondaryTextColor =>
+      isDarkMode ? darkSecondaryText : Colors.black54;
+
+  Color get borderColor => isDarkMode ? darkBorder : const Color(0xFFE2E9E8);
+
+  Color get fieldFillColor =>
+      isDarkMode ? const Color(0xFF182426) : Colors.white;
 
   DateTime get today => DateUtils.dateOnly(DateTime.now());
 
@@ -227,6 +248,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
     final dueDate = DateUtils.dateOnly(due);
 
     if (dueDate.isBefore(today)) return l10n.vaccinationOverdue;
+
     if (dueDate.isAtSameMomentAs(today)) {
       return l10n.vaccinationDueToday;
     }
@@ -328,6 +350,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
             child: Text(l10n.vaccinationCancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: primaryTeal,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.vaccinationMarkCompleted),
           ),
@@ -365,12 +391,22 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.vaccinationDeleteQuestion),
-        content: Text(l10n.vaccinationDeleteConfirm),
+        backgroundColor: isDarkMode ? darkCard : Colors.white,
+        title: Text(
+          l10n.vaccinationDeleteQuestion,
+          style: TextStyle(color: primaryTextColor),
+        ),
+        content: Text(
+          l10n.vaccinationDeleteConfirm,
+          style: TextStyle(color: secondaryTextColor),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.vaccinationCancel),
+            child: Text(
+              l10n.vaccinationCancel,
+              style: TextStyle(color: secondaryTextColor),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -422,9 +458,9 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? primaryTeal : cream,
+            color: selected ? primaryTeal : (isDarkMode ? darkCard : cream),
             border: Border.all(
-              color: selected ? primaryTeal : orange,
+              color: selected ? primaryTeal : borderColor,
               width: 1.2,
             ),
             borderRadius: BorderRadius.circular(15),
@@ -439,7 +475,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
-                  color: selected ? ivory : darkTeal,
+                  color: selected ? ivory : primaryTextColor,
                 ),
               ),
               const SizedBox(height: 4),
@@ -451,7 +487,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: selected ? ivory : darkTeal,
+                    color: selected ? ivory : primaryTextColor,
                   ),
                 ),
               ),
@@ -492,10 +528,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: darkTeal,
+                  color: primaryTextColor,
                 ),
               ),
               if (selectedFilter != VaccinationFilter.all)
@@ -518,7 +554,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F6F5),
+        color: isDarkMode ? const Color(0xFF293B3D) : const Color(0xFFF3F6F5),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
@@ -526,7 +562,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
         children: [
           Icon(icon, size: 14, color: primaryTeal),
           const SizedBox(width: 5),
-          Text(text, style: const TextStyle(fontSize: 11)),
+          Text(text, style: TextStyle(fontSize: 11, color: primaryTextColor)),
         ],
       ),
     );
@@ -549,12 +585,12 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E9E8)),
+        border: Border.all(color: borderColor),
         boxShadow: [
           BoxShadow(
-            color: darkTeal.withOpacity(0.05),
+            color: Colors.black.withOpacity(isDarkMode ? 0.12 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -569,7 +605,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: lightTeal,
+                  color: isDarkMode ? const Color(0xFF294448) : lightTeal,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
@@ -585,19 +621,16 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   children: [
                     Text(
                       record.vaccineName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: darkTeal,
+                        color: primaryTextColor,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$animalName • ${record.animalTag}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
+                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
                     ),
                   ],
                 ),
@@ -662,7 +695,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       textAlign: TextAlign.center,
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF26734D),
+                      foregroundColor: const Color(0xFF3EAA78),
                     ),
                   ),
                 )
@@ -672,7 +705,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                     l10n.vaccinationCourseCompleted,
                     textAlign: TextAlign.end,
                     style: const TextStyle(
-                      color: Color(0xFF26734D),
+                      color: Color(0xFF3EAA78),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -684,7 +717,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
             const SizedBox(height: 5),
             Text(
               l10n.vaccinationGivenBy(record.givenBy!.trim()),
-              style: const TextStyle(fontSize: 11, color: Colors.black54),
+              style: TextStyle(fontSize: 11, color: secondaryTextColor),
             ),
           ],
         ],
@@ -704,7 +737,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
             const SizedBox(height: 12),
             Text(
               l10n.vaccinationLoading,
-              style: const TextStyle(color: darkTeal),
+              style: TextStyle(color: primaryTextColor),
             ),
           ],
         ),
@@ -730,17 +763,17 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               Text(
                 l10n.vaccinationLoadError,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: darkTeal,
+                  color: primaryTextColor,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 _loadError ?? l10n.vaccinationTryAgain,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                style: TextStyle(fontSize: 12, color: secondaryTextColor),
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
@@ -776,12 +809,20 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       }
     }
 
+    final locale = Localizations.localeOf(context).languageCode;
+
+    final recordCountText = locale == 'en'
+        ? '${filteredRecords.length} '
+              '${filteredRecords.length == 1 ? 'record' : 'records'}'
+        : l10n.vaccinationRecordCount(filteredRecords.length);
+
     return Scaffold(
-      backgroundColor: cream,
+      backgroundColor: screenColor,
       appBar: AppBar(
         backgroundColor: primaryTeal,
         foregroundColor: ivory,
         elevation: 0,
+        centerTitle: false,
         title: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -816,18 +857,23 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               children: [
                 Text(
                   l10n.vaccinationSubtitle,
-                  style: const TextStyle(fontSize: 14, color: Colors.black54),
+                  style: TextStyle(fontSize: 14, color: secondaryTextColor),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
                   value: validSelectedAnimalTag,
                   isExpanded: true,
+                  dropdownColor: cardColor,
+                  style: TextStyle(color: primaryTextColor),
                   decoration: InputDecoration(
-                    labelText: l10n.vaccinationViewStatusFor,
+                    filled: true,
+                    fillColor: fieldFillColor,
+                    labelStyle: TextStyle(color: secondaryTextColor),
                     prefixIcon: const Icon(
                       Icons.pets_outlined,
                       color: primaryTeal,
                     ),
+                    labelText: l10n.vaccinationViewStatusFor,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -837,13 +883,23 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFD5DFDE)),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: primaryTeal,
+                        width: 1.6,
+                      ),
                     ),
                   ),
                   items: [
                     DropdownMenuItem<String?>(
                       value: null,
-                      child: Text(l10n.vaccinationAllAnimals),
+                      child: Text(
+                        l10n.vaccinationAllAnimals,
+                        style: TextStyle(color: primaryTextColor),
+                      ),
                     ),
                     ...uniqueAnimals.map(
                       (animal) => DropdownMenuItem<String?>(
@@ -851,6 +907,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                         child: Text(
                           '${animal.name} (${animal.tag})',
                           overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: primaryTextColor),
                         ),
                       ),
                     ),
@@ -893,19 +950,16 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                     Expanded(
                       child: Text(
                         headingForFilter(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: darkTeal,
+                          color: primaryTextColor,
                         ),
                       ),
                     ),
                     Text(
-                      l10n.vaccinationRecordCount(filteredRecords.length),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
+                      recordCountText,
+                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
                     ),
                   ],
                 ),
@@ -942,9 +996,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: orange,
+                      backgroundColor: primaryTeal,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade400,
+                      disabledBackgroundColor: Colors.grey.shade500,
+                      disabledForegroundColor: Colors.white70,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -982,6 +1037,21 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
   DateTime? nextDueDate;
   bool isExtraDose = false;
 
+  bool get isDarkMode => Theme.of(context).brightness == Brightness.dark;
+
+  Color get dialogColor => isDarkMode ? darkCard : Colors.white;
+
+  Color get primaryTextColor => isDarkMode ? const Color(0xFFF1F5F5) : darkTeal;
+
+  Color get secondaryTextColor =>
+      isDarkMode ? darkSecondaryText : Colors.black54;
+
+  Color get fieldFillColor =>
+      isDarkMode ? const Color(0xFF182426) : Colors.white;
+
+  Color get fieldBorderColor =>
+      isDarkMode ? darkBorder : const Color(0xFFD5DFDE);
+
   bool get isCustomVaccine => selectedVaccine?.name == otherVaccine.name;
 
   String normalizeTag(String tag) => tag.trim().toUpperCase();
@@ -1008,6 +1078,35 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
     super.dispose();
   }
 
+  InputDecoration formDecoration({
+    required String label,
+    String? hint,
+    Widget? prefixIcon,
+    String? helperText,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      helperText: helperText,
+      labelStyle: TextStyle(color: secondaryTextColor),
+      hintStyle: TextStyle(color: secondaryTextColor),
+      helperStyle: TextStyle(color: secondaryTextColor, fontSize: 11),
+      prefixIcon: prefixIcon,
+      filled: true,
+      fillColor: fieldFillColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: fieldBorderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: primaryTeal, width: 1.8),
+      ),
+    );
+  }
+
   Future<void> chooseDate({required bool isNextDate}) async {
     final l10n = AppLocalizations.of(context)!;
     final today = DateUtils.dateOnly(DateTime.now());
@@ -1030,6 +1129,18 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
       helpText: isNextDate
           ? l10n.vaccinationSelectNextDoseDate
           : l10n.vaccinationSelectDateGiven,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: primaryTeal,
+              surface: dialogColor,
+              onSurface: primaryTextColor,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     if (picked == null || !mounted) return;
@@ -1103,16 +1214,14 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: label,
+          decoration: formDecoration(
+            label: label,
             prefixIcon: Icon(icon, color: primaryTeal, size: 20),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          child: Text(displayDate(date), style: const TextStyle(fontSize: 12)),
+          child: Text(
+            displayDate(date),
+            style: TextStyle(fontSize: 12, color: primaryTextColor),
+          ),
         ),
       ),
     );
@@ -1128,6 +1237,8 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
     return DropdownButtonFormField<VaccineOption>(
       value: selectedOptionExists ? selectedVaccine : null,
       isExpanded: true,
+      dropdownColor: dialogColor,
+      style: TextStyle(color: primaryTextColor),
       selectedItemBuilder: (context) {
         return availableVaccines.map((vaccine) {
           return Align(
@@ -1136,30 +1247,27 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
               vaccine.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: primaryTextColor,
+              ),
             ),
           );
         }).toList();
       },
-      decoration: InputDecoration(
-        labelText: l10n.vaccinationVaccineDisease,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        prefixIcon: const Icon(Icons.vaccines_outlined, color: primaryTeal),
-        helperText: l10n.vaccinationVetAdvice,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD5DFDE)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryTeal, width: 1.8),
-        ),
-      ),
+      decoration:
+          formDecoration(
+            label: l10n.vaccinationVaccineDisease,
+            helperText: l10n.vaccinationVetAdvice,
+            prefixIcon: const Icon(Icons.vaccines_outlined, color: primaryTeal),
+          ).copyWith(
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 16,
+            ),
+          ),
       items: availableVaccines.map((vaccine) {
         return DropdownMenuItem<VaccineOption>(
           value: vaccine,
@@ -1172,9 +1280,10 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                 vaccine.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
+                  color: primaryTextColor,
                 ),
               ),
               Text(
@@ -1182,7 +1291,7 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                 textDirection: TextDirection.rtl,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: Colors.black54),
+                style: TextStyle(fontSize: 11, color: secondaryTextColor),
               ),
             ],
           ),
@@ -1216,12 +1325,12 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
     );
 
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: dialogColor,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Text(
         l10n.vaccinationAdd,
-        style: const TextStyle(fontWeight: FontWeight.bold, color: darkTeal),
+        style: TextStyle(fontWeight: FontWeight.bold, color: primaryTextColor),
       ),
       content: SizedBox(
         width: 420,
@@ -1243,14 +1352,13 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                   DropdownButtonFormField<AnimalRecord>(
                     value: selectedAnimalExists ? selectedAnimal : null,
                     isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.vaccinationSelectAnimal,
+                    dropdownColor: dialogColor,
+                    style: TextStyle(color: primaryTextColor),
+                    decoration: formDecoration(
+                      label: l10n.vaccinationSelectAnimal,
                       prefixIcon: const Icon(
                         Icons.pets_outlined,
                         color: primaryTeal,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     items: animals.map((animal) {
@@ -1260,6 +1368,7 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                           '${animal.name} (${animal.tag})',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: primaryTextColor),
                         ),
                       );
                     }).toList(),
@@ -1280,12 +1389,10 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _customVaccineController,
-                    decoration: InputDecoration(
-                      labelText: l10n.vaccinationEnterVaccineName,
-                      hintText: l10n.vaccinationVetRecommended,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    style: TextStyle(color: primaryTextColor),
+                    decoration: formDecoration(
+                      label: l10n.vaccinationEnterVaccineName,
+                      hint: l10n.vaccinationVetRecommended,
                     ),
                     validator: (value) {
                       if (isCustomVaccine &&
@@ -1320,9 +1427,10 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                   contentPadding: EdgeInsets.zero,
                   dense: true,
                   activeColor: primaryTeal,
+                  checkColor: Colors.white,
                   title: Text(
                     l10n.vaccinationExtraBooster,
-                    style: const TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 13, color: primaryTextColor),
                   ),
                   onChanged: (value) {
                     setState(() {
@@ -1333,21 +1441,19 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _givenByController,
-                  decoration: InputDecoration(
-                    labelText: l10n.vaccinationGivenByOptional,
+                  style: TextStyle(color: primaryTextColor),
+                  decoration: formDecoration(
+                    label: l10n.vaccinationGivenByOptional,
                     prefixIcon: const Icon(
                       Icons.person_outline,
                       color: primaryTeal,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   l10n.vaccinationDisclaimer,
-                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
               ],
             ),
@@ -1359,14 +1465,16 @@ class _VaccinationFormDialogState extends State<VaccinationFormDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             l10n.vaccinationCancel,
-            style: const TextStyle(color: Colors.black54),
+            style: TextStyle(color: secondaryTextColor),
           ),
         ),
         ElevatedButton(
           onPressed: animals.isEmpty ? null : saveVaccination,
           style: ElevatedButton.styleFrom(
-            backgroundColor: orange,
+            backgroundColor: primaryTeal,
             foregroundColor: Colors.white,
+            disabledBackgroundColor: Colors.grey.shade500,
+            disabledForegroundColor: Colors.white70,
           ),
           child: Text(l10n.vaccinationSave),
         ),

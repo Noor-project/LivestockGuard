@@ -10,6 +10,12 @@ const Color lightTeal = Color(0xFFD9EBEC);
 const Color cream = Color(0xFFF8F6ED);
 const Color orange = Color(0xFFE46C1C);
 
+const Color darkBackground = Color(0xFF101B1D);
+const Color darkCard = Color(0xFF203438);
+const Color darkBorder = Color(0xFF3A5559);
+const Color darkText = Color(0xFFE8F0EF);
+const Color darkMuted = Color(0xFFB7C7C8);
+
 class VaccinesDueScreen extends StatelessWidget {
   const VaccinesDueScreen({super.key});
 
@@ -38,11 +44,18 @@ class VaccinesDueScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    final pageColor = isDarkMode ? darkBackground : cream;
+    final cardColor = isDarkMode ? darkCard : Colors.white;
+    final headingColor = isDarkMode ? darkText : darkTeal;
+    final secondaryTextColor = isDarkMode ? darkMuted : Colors.black54;
+    final borderColor = isDarkMode ? darkBorder : lightTeal;
 
     return Scaffold(
-      backgroundColor: cream,
+      backgroundColor: pageColor,
       appBar: AppBar(
-        backgroundColor: primaryTeal,
+        backgroundColor: isDarkMode ? darkCard : primaryTeal,
         foregroundColor: Colors.white,
         title: Text(
           l10n.vaccinationTitle,
@@ -73,26 +86,26 @@ class VaccinesDueScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event_available,
                       size: 64,
-                      color: primaryTeal,
+                      color: isDarkMode ? const Color(0xFF72DDE0) : primaryTeal,
                     ),
                     const SizedBox(height: 16),
                     Text(
                       l10n.vaccinationEmptyDueTitle,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: darkTeal,
+                        color: headingColor,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       l10n.vaccinationEmptyDueDescription,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.black54),
+                      style: TextStyle(color: secondaryTextColor),
                     ),
                   ],
                 ),
@@ -105,9 +118,10 @@ class VaccinesDueScreen extends StatelessWidget {
             children: [
               Text(
                 l10n.vaccinationDueSubtitle,
-                style: const TextStyle(fontSize: 14, color: Colors.black54),
+                style: TextStyle(fontSize: 14, color: secondaryTextColor),
               ),
               const SizedBox(height: 16),
+
               ...records.map((record) {
                 final dueDate = DateUtils.dateOnly(record.nextDueDate!);
                 final daysRemaining = dueDate.difference(today).inDays;
@@ -116,10 +130,12 @@ class VaccinesDueScreen extends StatelessWidget {
                 final isDueToday = daysRemaining == 0;
 
                 final statusColor = isOverdue
-                    ? Colors.red.shade700
+                    ? (isDarkMode
+                          ? const Color(0xFFFF8A80)
+                          : Colors.red.shade700)
                     : isDueToday
-                    ? orange
-                    : primaryTeal;
+                    ? (isDarkMode ? const Color(0xFFFFB870) : orange)
+                    : (isDarkMode ? const Color(0xFF72DDE0) : primaryTeal);
 
                 final animals = AnimalStore.animals.value;
 
@@ -136,12 +152,12 @@ class VaccinesDueScreen extends StatelessWidget {
                     '${dueDate.day}/${dueDate.month}/${dueDate.year}';
 
                 return Card(
-                  color: Colors.white,
+                  color: cardColor,
                   margin: const EdgeInsets.only(bottom: 12),
-                  elevation: 1,
+                  elevation: isDarkMode ? 0 : 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: lightTeal),
+                    side: BorderSide(color: borderColor),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -151,9 +167,16 @@ class VaccinesDueScreen extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const CircleAvatar(
-                              backgroundColor: lightTeal,
-                              child: Icon(Icons.vaccines, color: primaryTeal),
+                            CircleAvatar(
+                              backgroundColor: isDarkMode
+                                  ? const Color(0xFF304B4F)
+                                  : lightTeal,
+                              child: Icon(
+                                Icons.vaccines,
+                                color: isDarkMode
+                                    ? const Color(0xFF72DDE0)
+                                    : primaryTeal,
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -162,17 +185,17 @@ class VaccinesDueScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     record.vaccineName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: darkTeal,
+                                      color: headingColor,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     '$animalName • ${l10n.vaccinationAnimalTag(record.animalTag)}',
-                                    style: const TextStyle(
-                                      color: Colors.black54,
+                                    style: TextStyle(
+                                      color: secondaryTextColor,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -184,16 +207,19 @@ class VaccinesDueScreen extends StatelessWidget {
                         const SizedBox(height: 14),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.calendar_month,
                               size: 18,
-                              color: Colors.black54,
+                              color: secondaryTextColor,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 l10n.vaccinationNextDoseLabel(formattedDate),
-                                style: const TextStyle(fontSize: 13),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: isDarkMode ? darkText : Colors.black87,
+                                ),
                               ),
                             ),
                           ],
@@ -205,7 +231,7 @@ class VaccinesDueScreen extends StatelessWidget {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: statusColor.withValues(alpha: 0.10),
+                            color: statusColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(

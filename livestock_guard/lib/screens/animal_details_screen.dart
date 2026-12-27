@@ -10,6 +10,11 @@ class AnimalDetailsScreen extends StatelessWidget {
   final AnimalRecord animal;
 
   static const Color _accentOrange = Color(0xFFE46C1C);
+  static const Color _darkSurface = Color(0xFF172629);
+  static const Color _darkCard = Color(0xFF203438);
+  static const Color _darkBorder = Color(0xFF3A5559);
+  static const Color _darkText = Color(0xFFE8F0EF);
+  static const Color _darkMuted = Color(0xFFB7C7C8);
 
   Future<void> _deleteAnimal(BuildContext context) async {
     final l = AppLocalizations.of(context)!;
@@ -17,14 +22,32 @@ class AnimalDetailsScreen extends StatelessWidget {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final isDarkMode =
+            Theme.of(dialogContext).brightness == Brightness.dark;
+
         return AlertDialog(
-          backgroundColor: AppColors.ivory,
-          title: Text(l.deleteAnimalQuestion),
-          content: Text(l.deleteAnimalPrompt(animal.name)),
+          backgroundColor: isDarkMode ? _darkCard : AppColors.ivory,
+          surfaceTintColor: Colors.transparent,
+          title: Text(
+            l.deleteAnimalQuestion,
+            style: TextStyle(
+              color: isDarkMode ? _darkText : AppColors.primaryDark,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: Text(
+            l.deleteAnimalPrompt(animal.name),
+            style: TextStyle(color: isDarkMode ? _darkMuted : AppColors.muted),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l.cancel, style: TextStyle(color: AppColors.muted)),
+              child: Text(
+                l.cancel,
+                style: TextStyle(
+                  color: isDarkMode ? _darkMuted : AppColors.muted,
+                ),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -182,6 +205,17 @@ class AnimalDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    final animalNameColor = isDarkMode
+        ? const Color(0xFF72DDE0)
+        : AppColors.primaryDark;
+
+    final animalTagColor = isDarkMode ? _darkMuted : AppColors.muted;
+
+    final cardColor = isDarkMode ? _darkCard : AppColors.ivory;
+    final borderColor = isDarkMode ? _darkBorder : AppColors.border;
+    final detailTextColor = isDarkMode ? _darkText : AppColors.primaryDark;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -203,7 +237,7 @@ class AnimalDetailsScreen extends StatelessWidget {
                 child: SizedBox(
                   width: 170,
                   height: 170,
-                  child: _buildAnimalImage(),
+                  child: _buildAnimalImage(isDarkMode),
                 ),
               ),
             ),
@@ -217,7 +251,7 @@ class AnimalDetailsScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
-                  color: AppColors.primaryDark,
+                  color: animalNameColor,
                 ),
               ),
             ),
@@ -227,10 +261,11 @@ class AnimalDetailsScreen extends StatelessWidget {
             Center(
               child: Text(
                 '${l.tagLabel}: ${animal.tag}',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
+                  color: animalTagColor,
                 ),
               ),
             ),
@@ -240,9 +275,9 @@ class AnimalDetailsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               decoration: BoxDecoration(
-                color: AppColors.ivory,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,12 +293,14 @@ class AnimalDetailsScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        l.animalInformation,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.primaryDark,
+                      Expanded(
+                        child: Text(
+                          l.animalInformation,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: detailTextColor,
+                          ),
                         ),
                       ),
                     ],
@@ -272,26 +309,29 @@ class AnimalDetailsScreen extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   _detailLine(
+                    context,
                     l.animalType,
                     _localizedSpecies(animal.species, l),
                   ),
 
-                  _detailLine(l.sex, _localizedSex(animal.sex, l)),
+                  _detailLine(context, l.sex, _localizedSex(animal.sex, l)),
 
-                  _detailLine(l.breed, _displayValue(animal.breed, l)),
+                  _detailLine(context, l.breed, _displayValue(animal.breed, l)),
 
                   _detailLine(
+                    context,
                     l.dateOfBirth,
                     _formatDate(animal.dateOfBirth, l),
                   ),
 
-                  // Animal weight
                   _detailLine(
+                    context,
                     l.animalWeight,
                     _formatWeight(animal.weightKg, l),
                   ),
 
                   _detailLine(
+                    context,
                     l.age,
                     _calculateAge(animal.dateOfBirth, l),
                     last: true,
@@ -326,13 +366,13 @@ class AnimalDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAnimalImage() {
+  Widget _buildAnimalImage(bool isDarkMode) {
     if (animal.imageBytes != null) {
       return Image.memory(
         animal.imageBytes!,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) {
-          return _imagePlaceholder();
+          return _imagePlaceholder(isDarkMode);
         },
       );
     }
@@ -347,28 +387,40 @@ class AnimalDetailsScreen extends StatelessWidget {
           if (loadingProgress == null) return child;
 
           return Container(
-            color: AppColors.mist,
+            color: isDarkMode ? _darkCard : AppColors.mist,
             alignment: Alignment.center,
             child: const CircularProgressIndicator(),
           );
         },
         errorBuilder: (context, error, stackTrace) {
-          return _imagePlaceholder();
+          return _imagePlaceholder(isDarkMode);
         },
       );
     }
 
-    return _imagePlaceholder();
+    return _imagePlaceholder(isDarkMode);
   }
 
-  Widget _detailLine(String label, String value, {bool last = false}) {
+  Widget _detailLine(
+    BuildContext context,
+    String label,
+    String value, {
+    bool last = false,
+  }) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: last
             ? null
-            : Border(bottom: BorderSide(color: AppColors.border, width: 0.8)),
+            : Border(
+                bottom: BorderSide(
+                  color: isDarkMode ? _darkBorder : AppColors.border,
+                  width: 0.8,
+                ),
+              ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +444,7 @@ class AnimalDetailsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryDark,
+                color: isDarkMode ? _darkText : AppColors.primaryDark,
               ),
             ),
           ),
@@ -401,14 +453,14 @@ class AnimalDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _imagePlaceholder() {
+  Widget _imagePlaceholder(bool isDarkMode) {
     return Container(
-      color: AppColors.mist,
+      color: isDarkMode ? _darkCard : AppColors.mist,
       alignment: Alignment.center,
       child: Icon(
         Icons.photo_camera_outlined,
         size: 55,
-        color: AppColors.primaryDark,
+        color: isDarkMode ? _darkText : AppColors.primaryDark,
       ),
     );
   }

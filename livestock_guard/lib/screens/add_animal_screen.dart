@@ -233,6 +233,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -256,13 +257,13 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 style: TextStyle(
                   fontSize: 23,
                   fontWeight: FontWeight.w900,
-                  color: AppColors.primaryDark,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 l.addAnimalDescription,
-                style: TextStyle(fontSize: 14, color: AppColors.muted),
+                style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 24),
 
@@ -275,9 +276,9 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                     width: 142,
                     height: 142,
                     decoration: BoxDecoration(
-                      color: AppColors.mist,
+                      color: colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: colors.outlineVariant),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: _imageBytes != null
@@ -294,7 +295,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                               Text(
                                 l.addPhoto,
                                 style: TextStyle(
-                                  color: AppColors.primaryDark,
+                                  color: colors.onSurface,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -409,8 +410,8 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                       : _formatDate(_dateOfBirth!),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primaryDark,
-                  side: BorderSide(color: AppColors.border),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  side: BorderSide(color: colors.outlineVariant),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -504,6 +505,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   }
 
   Widget _fieldLabel(String text) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
@@ -511,26 +513,29 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w800,
-          color: AppColors.primaryDark,
+          color: colors.onSurface,
         ),
       ),
     );
   }
 
   InputDecoration _inputDecoration(String hint, {IconData? prefixIcon}) {
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
+      prefixIcon: prefixIcon == null
+          ? null
+          : Icon(prefixIcon, color: colors.onSurfaceVariant),
       filled: true,
       fillColor: Theme.of(context).colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
