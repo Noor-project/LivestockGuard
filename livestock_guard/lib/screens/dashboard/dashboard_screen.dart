@@ -281,8 +281,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _openScreen(const AddAnimalScreen());
             },
 
+            // Opens as its own screen, so it keeps the back arrow.
             onOpenAnimals: () {
-              _openScreen(const AnimalsScreen(showBack: false));
+              _openScreen(const AnimalsScreen());
             },
 
             onOpenVaccination: () {
@@ -294,7 +295,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
           ),
 
-          // Tab 1: Animals (Minahal's part).
+          // Tab 1: Animals (Minahal's part). It is a bottom tab: no back arrow.
           const AnimalsScreen(showBack: false),
 
           // Tab 2: Feed module (Khadija's part).

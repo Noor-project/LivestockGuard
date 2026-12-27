@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/farm_types.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/auth_layout.dart';
+import '../dashboard/dashboard_logic.dart';
 
 class FarmSetupScreen extends StatefulWidget {
   const FarmSetupScreen({super.key});
@@ -23,7 +24,7 @@ class FarmSetupScreen extends StatefulWidget {
 class _FarmSetupScreenState extends State<FarmSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _farmName = TextEditingController();
-  final _location = TextEditingController();
+  final _location = TextEditingController(); // village or city NAME
   final _size = TextEditingController();
 
   String? _farmId; // null = the farmer has no farm yet
@@ -64,7 +65,12 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
       final data = doc.data();
       _farmId = doc.id;
       _farmName.text = (data['name'] as String?) ?? '';
-      _location.text = (data['location'] as String?) ?? '';
+
+      // Old farms saved numbers like "31.5449, 73.1322" here.
+      // Leave the box empty so the farmer types the village or city name.
+      final savedLocation = (data['location'] as String?) ?? '';
+      _location.text = looksLikeCoordinates(savedLocation) ? '' : savedLocation;
+
       final type = data['farmType'] as String?;
       _farmType = farmTypeCodes.contains(type) ? type : null;
       final size = data['size'] as num?;
@@ -153,6 +159,8 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
   }
 
   // ---- GPS
+  // GPS only saves the exact point (latitude and longitude).
+  // The farmer still types the village or city name in the box.
   Future<void> _useGps() async {
     setState(() => _locating = true);
     try {
@@ -176,14 +184,11 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
       );
       _lat = pos.latitude;
       _lng = pos.longitude;
-
-      // Show the coordinates. The farmer can type a village name over them.
-      _location.text =
-          '${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)}';
       _say((l) => l.gpsFound);
     } catch (_) {
       _say((l) => l.gpsOff);
     } finally {
+      // Rebuild the screen so the "GPS location saved" note appears
       if (mounted) setState(() => _locating = false);
     }
   }
@@ -287,7 +292,8 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _farmType,
+              key: ValueKey(_farmType),
+              initialValue: _farmType,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: l.farmType,
@@ -304,15 +310,26 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
               validator: (v) => v == null ? l.selectFarmType : null,
             ),
             const SizedBox(height: 12),
+            // The farmer types a village or city NAME here (not numbers)
             TextFormField(
               controller: _location,
               textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 labelText: l.locationField,
                 prefixIcon: const Icon(Icons.location_on_outlined),
+                // Shows after the GPS button worked
+                helperText: (_lat != null && _lng != null)
+                    ? l.locationGpsSaved
+                    : null,
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? l.enterLocation : null,
+              validator: (v) {
+                final t = (v ?? '').trim();
+                if (t.isEmpty || looksLikeCoordinates(t)) {
+                  return l.enterLocation;
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

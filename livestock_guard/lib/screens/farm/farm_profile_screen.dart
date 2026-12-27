@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/farm_types.dart';
 import '../../widgets/app_card.dart';
+import '../dashboard/dashboard_logic.dart';
 
 class FarmProfileScreen extends StatefulWidget {
   const FarmProfileScreen({super.key});
@@ -113,7 +114,12 @@ class _FarmBody extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final name = (data['name'] as String?) ?? '';
-    final location = (data['location'] as String?) ?? '';
+
+    // Old farms saved numbers here. Never show numbers: show "Not set"
+    // until the farmer types a village or city name.
+    final rawLocation = (data['location'] as String?) ?? '';
+    final location = looksLikeCoordinates(rawLocation) ? '' : rawLocation;
+
     final type = farmTypeLabel(l, data['farmType'] as String?);
     final size = data['size'] as num?;
     final sizeText = size == null
@@ -136,25 +142,18 @@ class _FarmBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        // Photo (or a plain picture if there is none)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            height: 190,
-            width: double.infinity,
-            child: photo != null
-                ? Image(image: photo, fit: BoxFit.cover)
-                : Container(
-                    color: scheme.primaryContainer,
-                    child: Icon(
-                      Icons.agriculture,
-                      size: 64,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  ),
+        // Photo: only shown when the farmer added one (no empty big block)
+        if (photo != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 190,
+              width: double.infinity,
+              child: Image(image: photo, fit: BoxFit.cover),
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
+        ],
         Text(
           name,
           style: TextStyle(
@@ -181,9 +180,8 @@ class _FarmBody extends StatelessWidget {
                 icon: Icons.location_on_outlined,
                 label: l.location,
                 value: location.isEmpty ? l.notSet : location,
-                note: (lat != null && lng != null)
-                    ? '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}'
-                    : null,
+                // A small note instead of raw numbers
+                note: (lat != null && lng != null) ? l.locationGpsSaved : null,
               ),
               const Divider(height: 1),
               // Owner details come from the users collection
