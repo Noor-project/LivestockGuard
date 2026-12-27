@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
-import 'screens/auth_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/farm_setup_screen.dart';
-import 'screens/forgot_password_screen.dart';
-import 'screens/language_screen.dart';
-import 'screens/splash_screen.dart';
+import 'screens/auth/auth_screen.dart';
+import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/farm/farm_setup_screen.dart';
+import 'screens/auth/forgot_password_screen.dart';
+import 'screens/auth/language_screen.dart';
+import 'screens/auth/splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'widgets/app_frame.dart';
-import 'screens/farm_profile_screen.dart';
-import 'screens/edit_profile_screen.dart';
+import 'screens/farm/farm_profile_screen.dart';
+import 'screens/profile/edit_profile_screen.dart';
 
 /// true  = only the text changes language, the layout stays as in English.
 /// false = Urdu flips the whole layout right-to-left.

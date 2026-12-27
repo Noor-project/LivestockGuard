@@ -8,10 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../l10n/app_localizations.dart';
-import '../l10n/farm_types.dart';
-import '../theme/app_colors.dart';
-import '../widgets/auth_layout.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/farm_types.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/auth_layout.dart';
 
 class FarmSetupScreen extends StatefulWidget {
   const FarmSetupScreen({super.key});

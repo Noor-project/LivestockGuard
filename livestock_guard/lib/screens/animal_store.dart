@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-import '../screens/farm_service.dart';
+import 'farm/farm_service.dart';
 import 'cloudinary_service.dart';
 
 class AnimalRecord {

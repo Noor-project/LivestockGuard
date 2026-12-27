@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
-import '../l10n/locale_controller.dart';
-import '../start_route.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_text.dart';
-import '../widgets/motion.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/locale_controller.dart';
+import '../../start_route.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_text.dart';
+import '../../widgets/motion.dart';
 
 // First-launch screen: the farmer picks English or Urdu once
 class LanguageScreen extends StatefulWidget {

@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-import '../screens/farm_service.dart';
+import 'farm/farm_service.dart';
 
 class VaccinationRecord {
   final String animalTag;

@@ -4,9 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
-import '../l10n/farm_types.dart';
-import '../widgets/app_card.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/farm_types.dart';
+import '../../widgets/app_card.dart';
 
 class FarmProfileScreen extends StatefulWidget {
   const FarmProfileScreen({super.key});

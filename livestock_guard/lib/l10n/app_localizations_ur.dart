@@ -922,4 +922,38 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get ecInvalid => 'درست ای میل درج کریں۔';
+
+  @override
+  String get gsTitle => 'شروع کریں';
+
+  @override
+  String get gsSubtitle => 'اپنا فارم ترتیب دینے کے لیے یہ مراحل مکمل کریں';
+
+  @override
+  String get gsFarm => 'اپنا فارم شامل کریں';
+
+  @override
+  String get gsAnimal => 'اپنا پہلا جانور شامل کریں';
+
+  @override
+  String get gsFeed => 'اپنا چارہ شامل کریں';
+
+  @override
+  String get gsVaccine => 'ویکسین کا ریکارڈ بنائیں';
+
+  @override
+  String get lgTitle => 'لاگ آؤٹ کریں؟';
+
+  @override
+  String get lgBody => 'آپ کو دوبارہ لاگ اِن کرنا ہوگا۔';
+
+  @override
+  String get dashOffline =>
+      'آپ کا فارم لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get dashRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get locationGpsSaved => 'جی پی ایس مقام محفوظ ہے';
 }

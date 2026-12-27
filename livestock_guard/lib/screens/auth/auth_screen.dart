@@ -4,12 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../l10n/app_localizations.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_text.dart';
-import '../widgets/app_fields.dart';
-import '../widgets/auth_layout.dart';
-import '../widgets/motion.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_text.dart';
+import '../../widgets/app_fields.dart';
+import '../../widgets/auth_layout.dart';
+import '../../widgets/motion.dart';
 
 enum _Mode { login, register }
 

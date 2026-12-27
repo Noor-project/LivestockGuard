@@ -1789,6 +1789,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid email address.'**
   String get ecInvalid;
+
+  /// No description provided for @gsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get gsTitle;
+
+  /// No description provided for @gsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish these steps to set up your farm'**
+  String get gsSubtitle;
+
+  /// No description provided for @gsFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your farm'**
+  String get gsFarm;
+
+  /// No description provided for @gsAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first animal'**
+  String get gsAnimal;
+
+  /// No description provided for @gsFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your feed'**
+  String get gsFeed;
+
+  /// No description provided for @gsVaccine.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a vaccination'**
+  String get gsVaccine;
+
+  /// No description provided for @lgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get lgTitle;
+
+  /// No description provided for @lgBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to log in again.'**
+  String get lgBody;
+
+  /// No description provided for @dashOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your farm. Check your internet and try again.'**
+  String get dashOffline;
+
+  /// No description provided for @dashRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get dashRetry;
+
+  /// No description provided for @locationGpsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS location saved'**
+  String get locationGpsSaved;
 }
 
 class _AppLocalizationsDelegate
