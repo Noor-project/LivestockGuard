@@ -11,7 +11,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/app_card.dart';
-import '../feed_module/feed_module.dart';
 
 import 'animals_screen.dart';
 import 'add_animal_screen.dart';
@@ -69,9 +68,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       loaded: false,
     );
 
-    // One language switch for the whole app (also used by the feed module).
-    FeedModule.shareLanguage(LocaleController.locale, LocaleController.set);
-
     _load();
     _loadDashboardRecords();
   }
@@ -99,7 +95,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     Map<String, dynamic>? userData;
     Map<String, dynamic>? farmData;
-    String? farmId;
 
     try {
       final db = FirebaseFirestore.instance;
@@ -115,7 +110,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       if (farms.docs.isNotEmpty) {
         farmData = farms.docs.first.data();
-        farmId = farms.docs.first.id;
       }
     } catch (e) {
       debugPrint('Could not load dashboard profile: $e');
@@ -138,7 +132,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _profile = _Profile(
         name: (userData?['name'] as String?) ?? user.displayName ?? '',
-        email: user.email ?? (userData?['email'] as String?) ?? '',
+        email: (userData?['email'] as String?) ?? user.email ?? '',
         phone: (userData?['phone'] as String?) ?? '',
         farmName: farmData?['name'] as String?,
         farmLocation: farmData?['location'] as String?,
@@ -146,9 +140,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         farmPhoto: photo,
       );
     });
-
-    // Tell the feed module which farm to read.
-    if (farmId != null) FeedModule.init(farmId: farmId);
   }
 
   // Open the farm profile or farm setup screen.
@@ -176,7 +167,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Sign out the current user.
   Future<void> _logout() async {
-    await FeedModule.stop();
     await FirebaseAuth.instance.signOut();
 
     if (!mounted) return;
@@ -198,11 +188,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          // Tab 0: Home.
           _HomeTab(
             profile: p,
             onOpenFarm: _openFarm,
-            onOpenFeed: () => setState(() => _tab = 2),
             onAddAnimal: () {
               _openScreen(const AddAnimalScreen());
             },
@@ -217,13 +205,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
           ),
 
-          // Tab 1: Animals (Minahal's part).
-          const AnimalsScreen(),
+          // Actual Animals tab.
+          // The back arrow switches directly to the Home tab.
+          AnimalsScreen(
+            onBackToHome: () {
+              setState(() {
+                _tab = 0;
+              });
+            },
+          ),
 
-          // Tab 2: Feed module (Khadija's part).
-          const FeedModule(),
+          // Actual Vaccination screen.
+          const VaccinationScreen(),
 
-          // Tab 3: Profile.
           _ProfileTab(
             profile: p,
             onOpenFarm: _openFarm,
@@ -251,9 +245,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             label: l.animals,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.grass),
-            selectedIcon: const Icon(Icons.grass),
-            label: l.feed,
+            icon: const Icon(Icons.event_note_outlined),
+            selectedIcon: const Icon(Icons.event_note),
+            label: l.schedule,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),
@@ -274,7 +268,6 @@ class _HomeTab extends StatelessWidget {
   const _HomeTab({
     required this.profile,
     required this.onOpenFarm,
-    required this.onOpenFeed,
     required this.onAddAnimal,
     required this.onOpenAnimals,
     required this.onOpenVaccination,
@@ -283,7 +276,6 @@ class _HomeTab extends StatelessWidget {
 
   final _Profile? profile;
   final VoidCallback onOpenFarm;
-  final VoidCallback onOpenFeed;
   final VoidCallback onAddAnimal;
   final VoidCallback onOpenAnimals;
   final VoidCallback onOpenVaccination;
@@ -323,7 +315,7 @@ class _HomeTab extends StatelessWidget {
                 Text(
                   l.greeting,
                   style: AppText.cardTitle.copyWith(
-                    color: AppColors.authLight,
+                    color: const Color.fromARGB(255, 132, 208, 221),
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -421,15 +413,12 @@ class _HomeTab extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        // Low feed count comes from Khadija's feed module.
-                        child: AlertCounts(
-                          builder: (context, low, due) => _StatCard(
-                            icon: Icons.grass,
-                            value: low,
-                            label: l.lowFeed,
-                            warn: true,
-                            onTap: onOpenFeed,
-                          ),
+                        child: _StatCard(
+                          icon: Icons.grass,
+                          value: '2',
+                          label: l.lowFeed,
+                          warn: true,
+                          onTap: () => _soon(context, l.feedStock),
                         ),
                       ),
                     ],
@@ -472,13 +461,7 @@ class _HomeTab extends StatelessWidget {
               _ActionTile(
                 icon: Icons.grass,
                 label: l.feedStock,
-                onTap: onOpenFeed, // jumps to the Feed tab
-              ),
-              const SizedBox(width: 12),
-              _ActionTile(
-                icon: Icons.notifications_active_outlined,
-                label: l.reminders,
-                onTap: () => _soon(context, l.reminders),
+                onTap: () => _soon(context, l.feedStock),
               ),
             ],
           ),
@@ -496,9 +479,55 @@ class _HomeTab extends StatelessWidget {
         ),
 
         const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: FeedAttention(onVaccineTap: onOpenDueVaccines),
+
+        ValueListenableBuilder<List<VaccinationRecord>>(
+          valueListenable: VaccinationStore.vaccinations,
+          builder: (context, vaccinations, _) {
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+
+            final overdueVaccinations = vaccinations.where((record) {
+              if (record.courseCompleted || record.nextDueDate == null) {
+                return false;
+              }
+
+              final due = record.nextDueDate!;
+              final dueDay = DateTime(due.year, due.month, due.day);
+
+              return dueDay.isBefore(today);
+            }).toList();
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                children: [
+                  if (overdueVaccinations.isNotEmpty) ...[
+                    _AttentionRow(
+                      icon: Icons.vaccines_outlined,
+                      title: overdueVaccinations.first.vaccineName,
+                      subtitle: 'Tag: ${overdueVaccinations.first.animalTag}',
+                      chipText: l.overdue,
+                      chipIcon: Icons.error_outline,
+                      chipBg: AppColors.riskTint,
+                      chipFg: AppColors.riskText,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // Feed alert is intentionally unchanged.
+                  _AttentionRow(
+                    icon: Icons.grass,
+                    title: l.sampleFeedTitle,
+                    subtitle: l.sampleFeedSub,
+                    chipText: l.lowStock,
+                    chipIcon: Icons.warning_amber_rounded,
+                    chipBg: AppColors.cautionTint,
+                    chipFg: AppColors.cautionText,
+                  ),
+                ],
+              ),
+            );
+          },
         ),
 
         const SizedBox(height: 24),
@@ -609,6 +638,94 @@ class _ActionTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppText.caption.copyWith(color: scheme.onSurface),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Needs attention row
+// ---------------------------------------------------------------------------
+
+class _AttentionRow extends StatelessWidget {
+  const _AttentionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.chipText,
+    required this.chipIcon,
+    required this.chipBg,
+    required this.chipFg,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String chipText;
+  final IconData chipIcon;
+  final Color chipBg;
+  final Color chipFg;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return AppCard(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: scheme.onPrimaryContainer),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppText.cardTitle.copyWith(color: scheme.onSurface),
+                  ),
+                  Text(
+                    subtitle,
+                    style: AppText.secondary.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(chipIcon, size: 15, color: chipFg),
+                  const SizedBox(width: 4),
+                  Text(
+                    chipText,
+                    style: AppText.caption.copyWith(
+                      color: chipFg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -1003,19 +1120,15 @@ class _VerifyEmailBannerState extends State<_VerifyEmailBanner> {
 
     try {
       await FirebaseAuth.instance.currentUser?.sendEmailVerification();
-      debugPrint(
-        'Verification requested for ${FirebaseAuth.instance.currentUser?.email}',
-      );
+
       _say((l) => l.verificationSent);
     } on FirebaseAuthException catch (e) {
-      debugPrint('Resend error: ${e.code} ${e.message}');
       _say(
         (l) => e.code == 'too-many-requests'
             ? l.authTooManyTries
             : l.authGenericError,
       );
-    } catch (e) {
-      debugPrint('Resend error: $e');
+    } catch (_) {
       _say((l) => l.authGenericError);
     } finally {
       if (mounted) {
