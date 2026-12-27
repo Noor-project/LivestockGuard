@@ -273,24 +273,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onRetry: _retry,
             onOpenFarm: _openFarm,
             onOpenFeed: _openFeedTab,
+
             // Change this to Khadija's reminders screen when it is ready.
             onOpenReminders: _openFeedTab,
+
             onAddAnimal: () {
               _openScreen(const AddAnimalScreen());
             },
+
             onOpenAnimals: () {
-              _openScreen(const AnimalsScreen());
+              _openScreen(const AnimalsScreen(showBack: false));
             },
+
             onOpenVaccination: () {
               _openScreen(const VaccinationScreen());
             },
+
             onOpenDueVaccines: () {
               _openScreen(const VaccinesDueScreen());
             },
           ),
 
           // Tab 1: Animals (Minahal's part).
-          const AnimalsScreen(),
+          const AnimalsScreen(showBack: false),
 
           // Tab 2: Feed module (Khadija's part).
           const FeedModule(),
