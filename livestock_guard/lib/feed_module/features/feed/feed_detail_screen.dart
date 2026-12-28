@@ -10,7 +10,6 @@ import 'feed_store.dart';
 import 'feed_text.dart';
 import 'widgets/bag_weight.dart';
 import 'widgets/buy_sheet.dart';
-import 'widgets/warn_days_stepper.dart';
 
 /// One feed: stock, alert days and its record.
 class FeedDetailScreen extends StatelessWidget {
@@ -58,29 +57,26 @@ class FeedDetailScreen extends StatelessWidget {
             body: PageBody(children: [
               Panel(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(days == null ? S.t('no_daily') : fmtLeft(days),
+                  Text(
+                      f.fromField ? S.t('from_field') : (days == null ? S.t('no_daily') : fmtLeft(days)),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
-                          color: f.isLow(now) ? AppColors.riskText : AppColors.primary)),
-                  Text(buyAdvice(f), textAlign: TextAlign.center),
+                          color: f.isLow(now) ? context.colors.risk : context.colors.primary)),
+                  Text(f.fromField ? S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}) : buyAdvice(f),
+                      textAlign: TextAlign.center),
                   if (hasOwnWeight(f.unit))
                     Text('1 ${S.t(f.unit)} = ${fmtNum(f.kgPerUnit)} ${S.t('kg')}',
                         textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () => showBuySheet(context, f),
-                    icon: const Icon(Icons.add_shopping_cart),
-                    label: Text(S.t('bought_btn')),
-                  ),
-                ]),
-              ),
-              Panel(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(S.t('q_warn'), style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 12),
-                  WarnDaysStepper(item: f),
+                  if (!f.fromField) ...[
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => showBuySheet(context, f),
+                      icon: const Icon(Icons.add_shopping_cart),
+                      label: Text(S.t('bought_btn')),
+                    ),
+                  ],
                 ]),
               ),
               SectionTitle(S.t('history')),
@@ -90,8 +86,8 @@ class FeedDetailScreen extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     leading: SoftIcon(e.isPurchase ? Icons.add_shopping_cart : Icons.check,
-                        color: e.isPurchase ? AppColors.healthyText : AppColors.primary,
-                        background: e.isPurchase ? AppColors.healthyTint : AppColors.mist),
+                        color: e.isPurchase ? context.colors.good : context.colors.primary,
+                        background: e.isPurchase ? context.colors.goodTint : context.colors.mist),
                     title: Text(
                         '${S.t(e.isPurchase ? 'bought_word' : 'given_word')}: '
                         '${e.isPurchase ? fmtBought(e, f) : fmtQty(e.quantity * f.kgPerUnit, 'kg')}',

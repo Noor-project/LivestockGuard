@@ -9,15 +9,16 @@ import 'core/strings.dart';
 import 'core/ui.dart';
 import 'features/alerts/alert_store.dart';
 import 'features/alerts/farm_alert.dart';
+import 'features/alerts/reminders_screen.dart';
 import 'features/alerts/vaccine_record.dart';
 import 'features/feed/alarm_plan.dart';
-import 'features/feed/alerts_screen.dart';
-import 'features/feed/animals_tab.dart';
-import 'features/feed/feed_mix.dart';
 import 'features/feed/feed_service.dart';
 import 'features/feed/feed_store.dart';
 import 'features/feed/feed_tab.dart';
+import 'features/feed/herd_tab.dart';
 import 'features/home/home_tab.dart';
+
+export 'features/alerts/reminders_screen.dart' show RemindersScreen;
 
 /// The whole feed part of LivestockGuard in one widget.
 ///
@@ -29,8 +30,9 @@ import 'features/home/home_tab.dart';
 ///   const VaccineDueNumber()        // the number on the "Vaccines due" card
 ///   const FeedAttention()           // rows for "Needs attention today": low
 ///                                   // feed and due vaccinations
+///   const RemindersScreen()         // the page behind the "Reminders" tile
 class FeedModule extends StatefulWidget {
-  /// 0 = Today, 1 = Animals, 2 = Stock
+  /// 0 = Today, 1 = Herd, 2 = Stock
   final int startTab;
 
   /// True when it is opened as its own page and not inside a bottom tab.
@@ -63,12 +65,14 @@ class FeedModule extends StatefulWidget {
     await PhoneAlarms.sync(buildAlarmPlan(const [], DateTime.now()));
   }
 
-  /// One language button for the whole app. The feed follows [locale], and the
-  /// button of the feed calls [change].
-  static void shareLanguage(ValueListenable<Locale> locale, void Function(String code) change) {
-    if (S.onChange != null) return;
+  static bool _follows = false;
+
+  /// The feed has no language button of its own: it follows [locale], which the
+  /// farmer changes on the Profile page. [change] is not needed any more.
+  static void shareLanguage(ValueListenable<Locale> locale, [void Function(String code)? change]) {
+    if (_follows) return;
+    _follows = true;
     void follow() => S.lang.value = locale.value.languageCode == 'ur' ? 'ur' : 'en';
-    S.onChange = change;
     locale.addListener(follow);
     follow();
   }
@@ -76,7 +80,7 @@ class FeedModule extends StatefulWidget {
   static Future<void> _start() async {
     final font = _loadFont();
     unawaited(PhoneAlarms.refresh());
-    await Future.wait<void>([S.load(), Prefs.load()]);
+    await Prefs.load();
     // English needs no Urdu letters, so it does not wait for them.
     if (S.lang.value == 'ur') await font;
     if (PhoneAlarms.supported) {
@@ -126,8 +130,8 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
   Widget _page(int tab) {
     if (!_opened.contains(tab)) return const SizedBox.shrink();
     return switch (tab) {
-      0 => HomeTab(openAnimals: () => _open(1), openStock: () => _open(2)),
-      1 => const AnimalsTab(),
+      0 => const HomeTab(),
+      1 => const HerdTab(),
       _ => const FeedTab(),
     };
   }
@@ -137,13 +141,7 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
     super.initState();
     FeedModule.init(); // does nothing when main() has already done it
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _openedFromAlert();
-      // The photos are ready before "Add animals" is opened.
-      for (final a in kAnimalKinds) {
-        precacheImage(AssetImage('assets/feed/${a.key}.jpg'), context, onError: (e, _) {});
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openedFromAlert());
   }
 
   @override
@@ -162,7 +160,7 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
 
   Future<void> _openedFromAlert() async {
     final id = await PhoneAlarms.takeOpened();
-    if (id != null && mounted) openScreen<void>(context, const AlertsScreen());
+    if (id != null && mounted) openScreen<void>(context, const RemindersScreen());
   }
 
   @override
@@ -180,28 +178,27 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
   Widget _header(BuildContext context) => Container(
         width: double.infinity,
         padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 14, 16, 16),
-        decoration: const BoxDecoration(
-            color: AppColors.primary, borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
+        decoration: BoxDecoration(
+            color: context.colors.header, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28))),
         child: Column(children: [
           Row(children: [
             if (widget.showBack)
               IconButton(
                 tooltip: S.t('back'),
-                color: Colors.white,
+                color: context.colors.onHeader,
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.maybePop(context),
               ),
             Expanded(
               child: Text(S.t('feed_title'),
-                  style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                  style: TextStyle(color: context.colors.onHeader, fontSize: 26, fontWeight: FontWeight.w800)),
             ),
-            LanguageSwitch(),
           ]),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: Colors.white.withAlpha(36), borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [_part(0, 'today_tab'), _part(1, 'animals'), _part(2, 'stock_tab')]),
+            decoration: BoxDecoration(color: context.colors.onHeader.withAlpha(36), borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [_part(0, 'today_tab'), _part(1, 'herd'), _part(2, 'stock_tab')]),
           ),
         ]),
       );
@@ -213,7 +210,7 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
         button: true,
         selected: on,
         child: Material(
-          color: on ? Colors.white : Colors.transparent,
+          color: on ? context.colors.chosenTab : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -223,7 +220,7 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
               alignment: Alignment.center,
               child: Text(S.t(key),
                   style: TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700, color: on ? AppColors.primary : Colors.white)),
+                      fontSize: 16, fontWeight: FontWeight.w700, color: on ? context.colors.onChosenTab : context.colors.onHeader)),
             ),
           ),
         ),
@@ -263,12 +260,12 @@ class AlertCounts extends StatelessWidget {
           final alerts = AlertStore.instance;
           final feed = FeedStore.instance;
           return builder(context, feed.ready ? '${feed.lowFeeds.length}' : '-',
-              alerts.vaccinesReady ? '${alerts.vaccineAlerts.length}' : '-');
+              alerts.vaccinesReady ? '${alerts.vaccinesDue}' : '-');
         },
       );
 }
 
-/// How many vaccinations are due within 5 days or late.
+/// How many vaccinations are due, by the rule of the Home page.
 class VaccineDueNumber extends StatelessWidget {
   final TextStyle? style;
   const VaccineDueNumber({super.key, this.style});
@@ -278,7 +275,7 @@ class VaccineDueNumber extends StatelessWidget {
         listenable: AlertStore.instance,
         builder: (context, _) {
           final store = AlertStore.instance;
-          return Text(store.vaccinesReady ? '${store.vaccineAlerts.length}' : '-', style: style);
+          return Text(store.vaccinesReady ? '${store.vaccinesDue}' : '-', style: style);
         },
       );
 }
@@ -305,7 +302,7 @@ class FeedAttention extends StatelessWidget {
             for (final (i, a) in alerts.indexed) ...[
               if (i > 0) const SizedBox(height: 12),
               _card(context, a.isVaccine ? Icons.vaccines_outlined : Icons.grass, a.title(lang), a.subtitle(lang),
-                  _chip(a, lang), a.isVaccine ? onVaccineTap : () => openFeed(context)),
+                  _chip(context, a, lang), a.isVaccine ? onVaccineTap : () => openFeed(context)),
             ],
           ]);
         },
@@ -313,17 +310,16 @@ class FeedAttention extends StatelessWidget {
 
   Widget _card(
       BuildContext context, IconData icon, String title, String? subtitle, Widget? chip, VoidCallback? onTap) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final c = context.colors;
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: dark ? scheme.surfaceContainerHigh : Colors.white,
+      color: c.card,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: dark ? scheme.outline : AppColors.border)),
+          side: BorderSide(color: c.border)),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -348,12 +344,13 @@ class FeedAttention extends StatelessWidget {
     );
   }
 
-  Widget _chip(FarmAlert a, String lang) {
-    final color = a.urgent ? AppColors.riskText : AppColors.cautionText;
+  Widget _chip(BuildContext context, FarmAlert a, String lang) {
+    final c = context.colors;
+    final color = a.urgent ? c.risk : c.caution;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-          color: a.urgent ? AppColors.riskTint : AppColors.cautionTint, borderRadius: BorderRadius.circular(20)),
+          color: a.urgent ? c.riskTint : c.cautionTint, borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(a.urgent ? Icons.error_outline : Icons.warning_amber_rounded, size: 15, color: color),
         const SizedBox(width: 4),

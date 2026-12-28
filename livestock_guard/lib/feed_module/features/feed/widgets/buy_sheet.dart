@@ -8,6 +8,8 @@ import '../feed_service.dart';
 import '../feed_store.dart';
 import '../feed_text.dart';
 import 'bag_weight.dart';
+import 'date_row.dart';
+import 'field_switch.dart';
 import 'picture.dart';
 
 /// The farmer writes how much he REALLY bought. Nothing is filled in for him:
@@ -25,6 +27,7 @@ class _BuySheetState extends State<_BuySheet> {
   final _qty = TextEditingController();
   final _price = TextEditingController();
   late double _kg = _startKg(); // weight of one bag of THIS purchase
+  DateTime _date = DateTime.now();
   bool _saving = false;
   String? _error;
 
@@ -58,6 +61,7 @@ class _BuySheetState extends State<_BuySheet> {
     }
     final f = widget.item;
     final result = f.afterBuying(q, _kg, DateTime.now());
+    if (!await amountIsRight(context, feed: f.name, days: result.days) || !mounted) return;
     final text = [
       S.f('buy_saved', {'q': fmtQty(q, f.unit), 'f': f.name}),
       if (result.days != null) S.f('after_days', {'d': result.days!}),
@@ -65,7 +69,7 @@ class _BuySheetState extends State<_BuySheet> {
     setState(() => _saving = true);
     final ok = await runSave(
       context,
-      () => FeedService.instance.buy(f, q, kgOfOne: _kg, priceOfOne: parseNum(_price.text)),
+      () => FeedService.instance.buy(f, q, kgOfOne: _kg, priceOfOne: parseNum(_price.text), date: _date),
       done: text,
     );
     if (!mounted) return;
@@ -76,7 +80,7 @@ class _BuySheetState extends State<_BuySheet> {
         tooltip: label,
         iconSize: 28,
         style: IconButton.styleFrom(
-            backgroundColor: AppColors.primary, foregroundColor: Colors.white, minimumSize: const Size(52, 52)),
+            backgroundColor: context.colors.primary, foregroundColor: context.colors.onPrimary, minimumSize: const Size(52, 52)),
         icon: Icon(icon),
         onPressed: onTap,
       );
@@ -122,6 +126,8 @@ class _BuySheetState extends State<_BuySheet> {
         BagWeight(unit: f.unit, kg: _kg, onChanged: (v) => setState(() => _kg = v)),
       ],
       const SizedBox(height: 16),
+      DateRow(date: _date, onChanged: (d) => setState(() => _date = d)),
+      const SizedBox(height: 4),
       TextField(
         controller: _price,
         keyboardType: kNumberKeyboard,
@@ -133,7 +139,7 @@ class _BuySheetState extends State<_BuySheet> {
       SaveButton(
         saving: _saving,
         onPressed: _save,
-        label: q > 0 ? S.f('buy_save', {'q': fmtQty(q, f.unit)}) : S.t('bought_btn'),
+        label: q > 0 ? S.f('buy_save', {'q': fmtQty(q, f.unit)}) : S.t('save'),
       ),
     ]);
   }
@@ -152,8 +158,8 @@ class _BuySheetState extends State<_BuySheet> {
         if (price > 0) '${S.t('total')}: ${fmtMoney(price * q)}',
       ].join('\n'),
       icon: low ? Icons.warning_amber_rounded : Icons.check_circle,
-      color: low ? AppColors.riskText : AppColors.healthyText,
-      background: low ? AppColors.riskTint : AppColors.healthyTint,
+      color: low ? context.colors.risk : context.colors.good,
+      background: low ? context.colors.riskTint : context.colors.goodTint,
     );
   }
 }

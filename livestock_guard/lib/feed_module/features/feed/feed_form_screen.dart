@@ -4,7 +4,10 @@ import '../../core/ui.dart';
 import 'feed_constants.dart';
 import 'feed_item.dart';
 import 'feed_service.dart';
+import 'feed_store.dart';
 import 'widgets/bag_weight.dart';
+import 'widgets/date_row.dart';
+import 'widgets/field_switch.dart';
 import 'widgets/need_list.dart';
 import 'widgets/picture_grid.dart';
 
@@ -25,14 +28,20 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   String _kind = '';
   String _unit = 'kg';
   bool _other = false;
-  int _warn = kDefaultWarnDays;
   bool _saving = false;
   bool _stockTouched = false;
+  DateTime _date = DateTime.now();
+  bool _dateTouched = false;
+  bool _fromField = false;
   bool _dailyTouched = false;
   String? _nameError;
   String? _dailyError;
 
   bool get _editing => widget.item != null;
+
+  /// Only green fodder, or a feed of his own, can be cut fresh every day.
+  bool get _canBeField => _other || _kind == 'green_fodder';
+  bool get _field => _canBeField && _fromField;
 
   @override
   void initState() {
@@ -45,8 +54,9 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     _unit = it.unit;
     _unitKg.text = fmtNum(it.kgPerUnit);
     _stock.text = fmtNum(it.stockNow(DateTime.now()));
+    _date = FeedStore.instance.addedOn(it) ?? DateTime.now();
+    _fromField = it.fromField;
     _dailyKg.text = it.dailyUse > 0 ? fmtNum(it.dailyKg) : '';
-    _warn = it.warnDays;
   }
 
   @override
@@ -90,14 +100,19 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
       // The app can work out known feeds, but not the farmer's own feed.
       _dailyError = _other && kg <= 0 ? S.t('daily_needed') : null;
     });
-    final noWeight = hasOwnWeight(_unit) && parseNum(_unitKg.text) <= 0;
+    final noWeight = !_field && hasOwnWeight(_unit) && parseNum(_unitKg.text) <= 0;
     final problem = _nameError ?? _dailyError ?? (noWeight ? S.t('write_weight') : null);
     if (problem != null) {
       showNote(ScaffoldMessenger.of(context), problem, bad: true);
       return;
     }
-    setState(() => _saving = true);
     final unitChanged = _editing && (_unit != widget.item!.unit || _kgPerUnit != widget.item!.kgPerUnit);
+    final written = !_editing || _stockTouched || unitChanged;
+    if (written && !_field && kg > 0) {
+      final days = (parseNum(_stock.text) * _kgPerUnit / kg).floor();
+      if (!await amountIsRight(context, feed: name, days: days) || !mounted) return;
+    }
+    setState(() => _saving = true);
     final ok = await runSave(
       context,
       () => FeedService.instance.saveFeed(
@@ -107,9 +122,10 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
         kind: _kind,
         kgPerUnit: _kgPerUnit,
         dailyUse: kg / _kgPerUnit,
-        warnDays: _warn,
         // Untouched: the exact stock of today, so a new daily amount starts today.
-        stock: !_editing || _stockTouched || unitChanged ? parseNum(_stock.text) : widget.item!.stockNow(DateTime.now()),
+        stock: _field ? 0 : (written ? parseNum(_stock.text) : widget.item!.stockNow(DateTime.now())),
+        fromField: _field,
+        addedOn: !_field && (!_editing || _stockTouched || _dateTouched) ? _date : null,
       ),
     );
     if (!mounted) return;
@@ -151,27 +167,11 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
             onChanged: (_) => setState(() => _nameError = null),
           ),
         ],
-        SectionTitle(S.t('q_have')),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final u in kUnits) PickChip(label: S.t(u), selected: _unit == u, onTap: () => setState(() => _setUnit(u))),
-        ]),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _stock,
-          keyboardType: kNumberKeyboard,
-          onChanged: (_) => _stockTouched = true,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-          decoration: InputDecoration(suffixText: unit),
-        ),
-        if (hasOwnWeight(_unit)) ...[
-          const SizedBox(height: 14),
-          BagWeight(
-            key: ValueKey('$_kind $_unit'),
-            unit: _unit,
-            kg: parseNum(_unitKg.text),
-            onChanged: (v) => setState(() => _unitKg.text = v > 0 ? fmtNum(v) : ''),
-          ),
+        if (_canBeField) ...[
+          const SizedBox(height: 16),
+          FieldSwitch(value: _fromField, onChanged: (v) => setState(() => _fromField = v)),
         ],
+        if (!_field) ..._stockPart(unit),
         SectionTitle(S.t('q_daily')),
         TextField(
           controller: _dailyKg,
@@ -187,17 +187,45 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
               helperMaxLines: 2,
               errorText: _dailyError),
         ),
-        SectionTitle(S.t('q_warn')),
-        StepperRow(
-          text: S.f('n_days', {'d': _warn}),
-          onLess: _warn > kMinWarnDays ? () => setState(() => _warn--) : null,
-          onMore: _warn < kMaxWarnDays ? () => setState(() => _warn++) : null,
-        ),
-        const SizedBox(height: 8),
-        Text(S.t('warn_tip'), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 28),
         SaveButton(saving: _saving, onPressed: _save),
       ]),
     );
   }
+
+  /// How much there is now, and since when.
+  List<Widget> _stockPart(String unit) => [
+        SectionTitle(S.t('q_have')),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final u in kUnits) PickChip(label: S.t(u), selected: _unit == u, onTap: () => setState(() => _setUnit(u))),
+        ]),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _stock,
+          keyboardType: kNumberKeyboard,
+          onChanged: (_) => setState(() {
+            _stockTouched = true;
+            if (!_dateTouched) _date = DateTime.now();
+          }),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          decoration: InputDecoration(suffixText: unit),
+        ),
+        if (hasOwnWeight(_unit)) ...[
+          const SizedBox(height: 14),
+          BagWeight(
+            key: ValueKey('$_kind $_unit'),
+            unit: _unit,
+            kg: parseNum(_unitKg.text),
+            onChanged: (v) => setState(() => _unitKg.text = v > 0 ? fmtNum(v) : ''),
+          ),
+        ],
+        const SizedBox(height: 14),
+        DateRow(
+          date: _date,
+          onChanged: (d) => setState(() {
+            _date = d;
+            _dateTouched = true;
+          }),
+        ),
+      ];
 }

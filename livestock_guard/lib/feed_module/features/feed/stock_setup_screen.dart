@@ -9,11 +9,13 @@ import 'feed_service.dart';
 import 'feed_store.dart';
 import 'feed_text.dart';
 import 'widgets/bag_weight.dart';
+import 'widgets/date_row.dart';
+import 'widgets/field_switch.dart';
 import 'widgets/need_list.dart';
 import 'widgets/picture.dart';
 
 /// Step 2: the need is known from the animals. The farmer only writes what he
-/// has, sees at once how many days it lasts, and picks the alert days.
+/// has and sees at once how many days it lasts.
 class StockSetupScreen extends StatefulWidget {
   const StockSetupScreen({super.key});
   @override
@@ -27,12 +29,13 @@ class _Line {
   final String unit;
   double kgPerUnit; // the farmer can change the weight of a bag
   final TextEditingController stock;
-  _Line(this.kind, this.needKg, this.old, this.unit, this.kgPerUnit, this.stock);
+  bool fromField;
+  _Line(this.kind, this.needKg, this.old, this.unit, this.kgPerUnit, this.stock, this.fromField);
 }
 
 class _StockSetupScreenState extends State<StockSetupScreen> {
   late final List<_Line> _lines;
-  int _warn = kDefaultWarnDays;
+  DateTime _date = DateTime.now();
   bool _saving = false;
 
   @override
@@ -45,14 +48,13 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
       for (final k in FeedNeeds.kinds)
         if (need[k]! > 0) _line(k, need[k]!, store.feeds.where((f) => f.kind == k).firstOrNull, now),
     ];
-    final old = _lines.map((l) => l.old).whereType<FeedItem>().firstOrNull;
-    if (old != null) _warn = old.warnDays;
   }
 
   _Line _line(String kind, double kg, FeedItem? old, DateTime now) {
     final usual = usualUnit(kind);
     return _Line(kind, easyKg(kg), old, old?.unit ?? usual.unit, old?.kgPerUnit ?? usual.kg,
-        TextEditingController(text: old == null ? '' : fmtNum(old.stockNow(now))));
+        TextEditingController(text: old == null ? '' : fmtNum(old.stockNow(now))),
+        old?.fromField ?? false);
   }
 
   @override
@@ -67,17 +69,21 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
         id: l.old?.id ?? '',
         name: l.old?.name ?? S.t(l.kind),
         unit: l.unit,
-        currentStock: parseNum(l.stock.text),
+        currentStock: l.fromField ? 0 : parseNum(l.stock.text),
+        fromField: l.fromField,
         dailyUse: l.kgPerUnit > 0 ? l.needKg / l.kgPerUnit : 0,
-        warnDays: _warn,
         kind: l.kind,
         kgPerUnit: l.kgPerUnit,
+        addedDate: !l.fromField && parseNum(l.stock.text) > 0 ? _date : null,
       );
 
   Future<void> _save() async {
-    if (_lines.any((l) => l.kgPerUnit <= 0)) {
+    if (_lines.any((l) => !l.fromField && l.kgPerUnit <= 0)) {
       showNote(ScaffoldMessenger.of(context), S.t('write_weight'), bad: true);
       return;
+    }
+    for (final f in _lines.map(_item)) {
+      if (!await amountIsRight(context, feed: f.name, days: f.daysLeft(DateTime.now())) || !mounted) return;
     }
     setState(() => _saving = true);
     final ok = await runSave(context, () => FeedService.instance.saveSetup(_lines.map(_item).toList()));
@@ -92,15 +98,8 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
           Text(S.t('setup_hint')),
           const SizedBox(height: 14),
           for (final l in _lines) _row(context, l),
-          SectionTitle(S.t('q_warn')),
-          StepperRow(
-            text: S.f('n_days', {'d': _warn}),
-            onLess: _warn > kMinWarnDays ? () => setState(() => _warn--) : null,
-            onMore: _warn < kMaxWarnDays ? () => setState(() => _warn++) : null,
-          ),
-          const SizedBox(height: 8),
-          Text(S.t('warn_later'), style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 24),
+          DateRow(date: _date, onChanged: (d) => setState(() => _date = d)),
+          const SizedBox(height: 12),
           SaveButton(saving: _saving, onPressed: _save, label: S.t('finish_setup')),
         ]),
       );
@@ -110,7 +109,7 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
     final f = _item(l);
     final days = f.daysLeft(now) ?? 0;
     final low = f.isLow(now);
-    final color = low ? AppColors.riskText : AppColors.healthyText;
+    final color = low ? context.colors.risk : context.colors.good;
     final have = parseNum(l.stock.text);
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -125,31 +124,35 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
           ),
         ]),
         const SizedBox(height: 12),
-        TextField(
-          controller: l.stock,
-          keyboardType: kNumberKeyboard,
-          onChanged: (_) => setState(() {}),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-          decoration: InputDecoration(labelText: S.t('q_have'), hintText: '0', suffixText: S.t(l.unit)),
-        ),
-        if (hasOwnWeight(l.unit)) ...[
-          const SizedBox(height: 14),
-          BagWeight(unit: l.unit, kg: l.kgPerUnit, onChanged: (v) => setState(() => l.kgPerUnit = v)),
-          if (have > 0 && l.kgPerUnit > 0) ...[
-            const SizedBox(height: 10),
-            Text('${fmtQty(have, l.unit)} × ${fmtNum(l.kgPerUnit)} ${S.t('kg')} = ${fmtKg(have * l.kgPerUnit)}',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          ],
-        ],
-        const SizedBox(height: 10),
-        Row(children: [
-          Icon(low ? Icons.warning_amber_rounded : Icons.check_circle, color: color, size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(days <= 0 ? S.t('must_buy') : S.f('after_days', {'d': days}),
-                style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        if (l.kind == 'green_fodder')
+          FieldSwitch(value: l.fromField, onChanged: (v) => setState(() => l.fromField = v)),
+        if (!l.fromField) ...[
+          TextField(
+            controller: l.stock,
+            keyboardType: kNumberKeyboard,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(labelText: S.t('q_have'), hintText: '0', suffixText: S.t(l.unit)),
           ),
-        ]),
+          if (hasOwnWeight(l.unit)) ...[
+            const SizedBox(height: 14),
+            BagWeight(unit: l.unit, kg: l.kgPerUnit, onChanged: (v) => setState(() => l.kgPerUnit = v)),
+            if (have > 0 && l.kgPerUnit > 0) ...[
+              const SizedBox(height: 10),
+              Text('${fmtQty(have, l.unit)} × ${fmtNum(l.kgPerUnit)} ${S.t('kg')} = ${fmtKg(have * l.kgPerUnit)}',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ],
+          ],
+          const SizedBox(height: 10),
+          Row(children: [
+            Icon(low ? Icons.warning_amber_rounded : Icons.check_circle, color: color, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(days <= 0 ? S.t('must_buy') : S.f('after_days', {'d': days}),
+                  style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+            ),
+          ]),
+        ],
       ]),
     );
   }

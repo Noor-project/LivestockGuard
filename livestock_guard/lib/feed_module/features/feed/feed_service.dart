@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../core/strings.dart';
+import 'farm_animals.dart';
 import 'feed_constants.dart';
 import 'feed_item.dart';
+import 'feed_store.dart';
 
 class NotEnoughStock implements Exception {}
 
@@ -34,7 +35,13 @@ class FeedService {
       _mine(_purchases).snapshots().map((s) => s.docs.map((d) => FeedEntry.fromDoc(d, true)).toList());
   Stream<List<FeedEntry>> watchUsage() =>
       _mine(_usage).snapshots().map((s) => s.docs.map((d) => FeedEntry.fromDoc(d, false)).toList());
-  Stream<List<HerdGroup>> watchHerd() => _mine(_herd).snapshots().map((s) => s.docs.map(HerdGroup.fromDoc).toList());
+  Stream<List<MilkInfo>> watchMilk() =>
+      _mine(_herd).snapshots().map((s) => s.docs.map((d) => MilkInfo.fromMap(d.id, d.data())).toList());
+
+  /// The animals of the Animals page. This module never writes them.
+  Stream<List<FarmAnimal>> watchAnimals() => _mine(_db.collection('animals'))
+      .snapshots()
+      .map((s) => s.docs.map((d) => FarmAnimal.fromMap(d.data())).toList());
 
   /// Called when the server refuses a save after the page has moved on.
   /// Firestore then puts the old value back by itself.
@@ -76,8 +83,9 @@ class FeedService {
     required String kind,
     required double kgPerUnit,
     required double dailyUse,
-    required int warnDays,
     required double stock,
+    bool fromField = false,
+    DateTime? addedOn, // null: the stock was not changed
   }) {
     final data = <String, dynamic>{
       'farmId': farmId,
@@ -86,11 +94,13 @@ class FeedService {
       'kind': kind,
       'kgPerUnit': kgPerUnit,
       'dailyUse': dailyUse,
-      'warnDays': warnDays,
-      'lowStockLimit': dailyUse * warnDays, // team rule: low when stock <= limit
+      'warnDays': kDefaultWarnDays,
+      'lowStockLimit': dailyUse * kDefaultWarnDays, // team rule: low when stock <= limit
       'currentStock': stock,
+      'fromField': fromField,
       'stockDate': _at(DateTime.now()),
       'checkedDate': _at(DateTime.now()),
+      if (addedOn != null) 'addedDate': _at(addedOn),
     };
     final batch = _db.batch();
     if (id == null) {
@@ -101,7 +111,7 @@ class FeedService {
     return _commit(batch);
   }
 
-  /// Step 2 of the start: need, stock and alert days of all feeds together.
+  /// Step 2 of the start: need and stock of all feeds together.
   Future<bool> saveSetup(List<FeedItem> items) {
     final batch = _db.batch();
     for (final f in items) {
@@ -112,11 +122,13 @@ class FeedService {
         'kind': f.kind,
         'kgPerUnit': f.kgPerUnit,
         'currentStock': f.currentStock,
+        'fromField': f.fromField,
         'dailyUse': f.dailyUse,
         'warnDays': f.warnDays,
         'lowStockLimit': f.dailyUse * f.warnDays,
         'stockDate': _at(DateTime.now()),
         'checkedDate': _at(DateTime.now()),
+        if (f.addedDate != null) 'addedDate': _at(f.addedDate!),
       };
       if (f.id.isEmpty) {
         batch.set(_items.doc(), data);
@@ -139,8 +151,19 @@ class FeedService {
     return _commit(_db.batch()..update(_items.doc(id), {'currentStock': stock, 'stockDate': now, 'checkedDate': now}));
   }
 
-  Future<bool> setWarnDays(FeedItem f, int days) =>
-      _commit(_db.batch()..update(_items.doc(f.id), {'warnDays': days, 'lowStockLimit': f.dailyUse * days}));
+  /// Fodder from the own field has no stock; what was written is removed.
+  Future<bool> setFromField(FeedItem f, bool on) {
+    final now = DateTime.now();
+    final batch = _db.batch()
+      ..update(_items.doc(f.id), {
+        'fromField': on,
+        'currentStock': 0,
+        'stockDate': _at(now),
+        'checkedDate': _at(now),
+      });
+    f.eatenDays(now).forEach((e) => batch.set(_usageOf(f.id, e.day), _usageData(f.id, e.quantity, e.day)));
+    return _commit(batch);
+  }
 
   /// New daily amounts for the whole farm. Feed id -> kg per day.
   Future<bool> setDaily(List<FeedItem> feeds, Map<String, double> kgPerDay) {
@@ -197,7 +220,7 @@ class FeedService {
   /// agree. increment() also works offline and with two phones at once.
   /// [bought] units of [kgOfOne] kg each, for example 5 bags of 40 kg. The
   /// stock keeps its own unit, so 5 bags of 40 kg add 4 bags of 50 kg.
-  Future<bool> buy(FeedItem f, double bought, {required double kgOfOne, double priceOfOne = 0}) {
+  Future<bool> buy(FeedItem f, double bought, {required double kgOfOne, double priceOfOne = 0, DateTime? date}) {
     final quantity = bought * kgOfOne / f.kgPerUnit;
     final now = DateTime.now();
     final eaten = f.currentStock - f.stockNow(now);
@@ -207,7 +230,7 @@ class FeedService {
         'farmId': farmId,
         'feedItemId': f.id,
         'quantity': quantity,
-        'date': _at(now),
+        'date': _at(date ?? now),
         'boughtQty': bought,
         'boughtKg': kgOfOne,
         'boughtUnit': f.unit,
@@ -229,69 +252,14 @@ class FeedService {
 
   // ---------- Animals ----------
 
-  Future<bool> saveHerd(HerdGroup g) =>
-      _commit(_db.batch()..set(g.id.isEmpty ? _herd.doc() : _herd.doc(g.id), g.toMap(farmId)));
-
-  Future<bool> deleteHerd(String id) => _commit(_db.batch()..delete(_herd.doc(id)));
-
-  // ---------- Sample data for a demo ----------
-
-  Future<bool> addSample() {
-    final batch = _db.batch();
-    final now = DateTime.now();
-    void add(_Col c, Map<String, dynamic> m, [String? id]) =>
-        batch.set(id == null ? c.doc() : c.doc(id), {'farmId': farmId, 'demo': true, ...m});
-
-    // key, unit, kg per unit, kg per day, days of stock, price per unit
-    const feeds = [
-      ('green_fodder', 'mann', 40.0, 284.0, 5, 480.0),
-      ('wanda', 'bag', 50.0, 28.0, 14, 5000.0),
-      ('wheat_straw', 'mann', 40.0, 21.0, 20, 800.0),
-      ('cotton_cake', 'bag', 50.0, 4.5, 12, 5200.0),
-    ];
-    for (final (key, unit, kgPer, dailyKg, days, price) in feeds) {
-      final ref = _items.doc();
-      final daily = dailyKg / kgPer;
-      add(_items, {
-        'name': S.t(key), 'unit': unit, 'kind': key, 'kgPerUnit': kgPer,
-        'currentStock': daily * days, 'dailyUse': daily,
-        'warnDays': kDefaultWarnDays, 'lowStockLimit': daily * kDefaultWarnDays, 'stockDate': _at(now),
-        if (key != 'wanda') 'checkedDate': _at(now), // so the demo shows the weekly question
-      }, ref.id);
-      add(_purchases, {
-        'feedItemId': ref.id, 'quantity': (daily * 15).ceilToDouble(),
-        'boughtQty': (daily * 15).ceilToDouble(), 'boughtKg': kgPer, 'boughtUnit': unit,
-        'pricePerUnit': price, 'date': _at(now),
-      });
-      for (var i = 1; i <= 6; i++) {
-        add(_usage, {
-          'feedItemId': ref.id, 'quantity': daily, 'date': _at(DateTime(now.year, now.month, now.day - i, 7)),
-        });
-      }
-    }
-    add(_herd, {'type': 'sahiwal', 'count': 5, 'milkLitres': 10});
-    add(_herd, {'type': 'nili_ravi', 'count': 2, 'milkLitres': 10});
-    add(_herd, {'type': 'goat', 'count': 10, 'milkLitres': 0});
-    return _commit(batch);
-  }
-
-  /// Removes only the records that addSample created.
-  Future<bool> removeSample() async {
-    final batch = _db.batch();
-    final feedIds = <String>{};
-    for (final c in [_items, _herd]) {
-      final s = await _mine(c).where('demo', isEqualTo: true).get();
-      for (final d in s.docs) {
-        if (c.path == _items.path) feedIds.add(d.id);
-        batch.delete(d.reference);
-      }
-    }
-    // Records of the demo feeds, also the ones the app added day by day.
-    for (final c in [_purchases, _usage]) {
-      final s = await _mine(c).get();
-      for (final d in s.docs) {
-        if (d.data()['demo'] == true || feedIds.contains(d.data()['feedItemId'])) batch.delete(d.reference);
-      }
+  /// How many animals of one kind give milk, and how much. One record per kind;
+  /// older records of the same kind are removed.
+  Future<bool> saveMilk(String type, int milking, double litres) {
+    final id = '${farmId}_$type';
+    final batch = _db.batch()
+      ..set(_herd.doc(id), {'farmId': farmId, 'type': type, 'milking': milking, 'milkLitres': litres});
+    for (final m in FeedStore.instance.milk) {
+      if (m.type == type && m.id != id) batch.delete(_herd.doc(m.id));
     }
     return _commit(batch);
   }

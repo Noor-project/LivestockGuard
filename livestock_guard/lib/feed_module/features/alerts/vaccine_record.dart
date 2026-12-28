@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../screens/dashboard/dashboard_logic.dart' show isVaccineDue;
 import '../feed/feed_constants.dart';
 
 /// Names in Minahal's collection. If she uses other names, change them only here.
@@ -9,10 +10,6 @@ class VaccineNames {
   static const dateGiven = 'dateGiven';
   static const nextDueDate = 'nextDueDate';
   static const courseCompleted = 'courseCompleted';
-
-  static const animals = 'animals';
-  static const tag = 'tag';
-  static const name = 'name';
 }
 
 /// The alert starts when this many days are left.
@@ -39,7 +36,7 @@ class VaccineRecord {
     final m = d.data() ?? const <String, dynamic>{};
     return VaccineRecord(
       id: d.id,
-      animalTag: '${m[VaccineNames.animalTag] ?? ''}',
+      animalTag: '${m[VaccineNames.animalTag] ?? ''}'.trim().toUpperCase(),
       vaccineName: '${m[VaccineNames.vaccineName] ?? ''}',
       dateGiven: readDate(m[VaccineNames.dateGiven]),
       nextDueDate: readDate(m[VaccineNames.nextDueDate]),
@@ -58,26 +55,17 @@ class VaccineRecord {
 
 /// The vaccinations that still have to be given and are due within
 /// [kVaccineWarnDays] days, or are late already.
-///
-/// A dose counts as given when its course is completed, or when a later dose
-/// of the same vaccine is recorded for the same animal.
 List<VaccineRecord> dueVaccines(List<VaccineRecord> all, DateTime now) =>
     openVaccines(all).where((r) => daysBetween(now, r.nextDueDate!) <= kVaccineWarnDays).toList();
 
-/// Every dose that still has to be given, also far in the future.
-List<VaccineRecord> openVaccines(List<VaccineRecord> all) {
-  bool given(VaccineRecord r) =>
-      r.courseCompleted ||
-      all.any((x) =>
-          x.id != r.id &&
-          x.animalTag == r.animalTag &&
-          x.vaccineName == r.vaccineName &&
-          x.dateGiven != null &&
-          r.dateGiven != null &&
-          x.dateGiven!.isAfter(r.dateGiven!));
+/// Every dose that still has to be given, also far in the future. As on the
+/// Vaccination page, a dose is open until its course is marked as completed.
+List<VaccineRecord> openVaccines(List<VaccineRecord> all) => [
+      for (final r in all)
+        if (r.nextDueDate != null && !r.courseCompleted) r,
+    ]..sort((a, b) => a.nextDueDate!.compareTo(b.nextDueDate!));
 
-  return [
-    for (final r in all)
-      if (r.nextDueDate != null && !given(r)) r,
-  ]..sort((a, b) => a.nextDueDate!.compareTo(b.nextDueDate!));
-}
+/// The number for the Home page, by the same rule as its own card.
+int countDue(List<VaccineRecord> all, DateTime now) => all
+    .where((r) => isVaccineDue(nextDueDate: r.nextDueDate, courseCompleted: r.courseCompleted, now: now))
+    .length;

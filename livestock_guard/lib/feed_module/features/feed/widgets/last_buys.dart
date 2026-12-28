@@ -37,7 +37,7 @@ class LastBuys extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.primary),
+                Icon(Icons.chevron_right, color: context.colors.primary),
               ]),
             ),
           ),

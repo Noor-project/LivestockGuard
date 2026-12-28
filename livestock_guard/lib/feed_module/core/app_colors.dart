@@ -1,21 +1,52 @@
 import 'package:flutter/material.dart';
 
+/// The brand colours. Screens do not use them directly: they ask
+/// `context.colors`, which also knows dark mode.
 class AppColors {
-  // Brand: change these values to re-colour the whole app
-  static const primary = Color(0xFF0B5F6B); // buttons, headings, header
-  static const primaryDark = Color(0xFF073B40); // gradients, text on soft teal
-  static const mist = Color(0xFFD9EBEC); // soft teal circles behind icons
-  static const ivory = Color(0xFFF8F6ED); // page background (light mode)
-  static const accent = Color(0xFFE46C1C); // logo orange, accents only, never text
-  static const charcoal = Color(0xFF1F2D33); // body text (light mode)
-  static const muted = Color(0xFF4A5A5E); // secondary text (light mode)
-  static const border = Color(0xFFB7C5C8); // card and field borders (light mode)
-
-  // Status colours: always use with an icon and a word
-  static const healthyText = Color(0xFF2D6044);
-  static const healthyTint = Color(0xFFE3F0E8);
-  static const cautionText = Color.fromARGB(255, 103, 67, 1);
-  static const cautionTint = Color.fromARGB(255, 203, 154, 56);
+  static const primary = Color(0xFF0B5F6B);
+  static const primaryDark = Color(0xFF073B40);
+  static const mist = Color(0xFFD9EBEC);
+  static const accent = Color(0xFFE46C1C);
+  static const border = Color(0xFFB7C5C8);
   static const riskText = Color.fromARGB(255, 79, 5, 1);
-  static const riskTint = Color.fromARGB(255, 219, 148, 142);
+}
+
+/// Every colour the feed screens need, taken from the theme of the app, so the
+/// feed turns dark together with the other pages.
+class FeedColors {
+  final ColorScheme _scheme;
+  const FeedColors(this._scheme);
+
+  bool get _dark => _scheme.brightness == Brightness.dark;
+
+  Color get primary => _scheme.primary;
+  Color get onPrimary => _scheme.onPrimary;
+  Color get page => _scheme.surface;
+  Color get card => _dark ? _scheme.surfaceContainerHigh : Colors.white;
+  Color get text => _scheme.onSurface;
+  Color get muted => _scheme.onSurfaceVariant;
+  Color get border => _dark ? _scheme.outline : AppColors.border;
+  Color get accent => AppColors.accent;
+
+  /// Soft box, and the text on it.
+  Color get mist => _dark ? _scheme.surfaceContainerHighest : AppColors.mist;
+  Color get onMist => _dark ? _scheme.onSurface : AppColors.primaryDark;
+
+  /// The coloured top of the page.
+  Color get header => _dark ? _scheme.surfaceContainerHigh : AppColors.primary;
+  Color get onHeader => _dark ? _scheme.onSurface : Colors.white;
+  Color get chosenTab => _dark ? _scheme.primary : Colors.white;
+  Color get onChosenTab => _dark ? _scheme.onPrimary : AppColors.primary;
+
+  // Status colours: always use with an icon and a word.
+  Color get good => _dark ? const Color(0xFF9AD9B1) : const Color(0xFF2D6044);
+  Color get goodTint => _dark ? const Color(0xFF1F3D2C) : const Color(0xFFE3F0E8);
+  Color get caution => _dark ? const Color(0xFFF2C879) : const Color.fromARGB(255, 103, 67, 1);
+  Color get cautionTint => _dark ? const Color(0xFF4A3610) : const Color.fromARGB(255, 203, 154, 56);
+  Color get risk => _dark ? const Color(0xFFFFB4AB) : AppColors.riskText;
+  Color get riskTint => _dark ? const Color(0xFF5A211C) : const Color.fromARGB(255, 219, 148, 142);
+}
+
+extension FeedColorsOf on BuildContext {
+  FeedColors get colors => FeedColors(Theme.of(this).colorScheme);
 }

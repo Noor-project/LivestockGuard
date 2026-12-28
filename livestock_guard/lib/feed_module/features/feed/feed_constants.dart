@@ -7,10 +7,9 @@ const List<String> kUnits = ['kg', 'mann', 'bag', 'bale', 'ton'];
 /// Weight of one unit in kg (bag and bale can be changed by the farmer).
 const Map<String, double> kKgPerUnit = {'kg': 1, 'mann': 40, 'bag': 50, 'bale': 20, 'ton': 1000};
 
-/// "How many days before should the alert come?" The farmer changes it with - / +.
+/// The alert comes when this many days of feed are left. Set here once, for
+/// every feed of every farm.
 const int kDefaultWarnDays = 5;
-const int kMinWarnDays = 1;
-const int kMaxWarnDays = 30;
 
 /// The phone alert comes every day at this hour until the feed is bought.
 const int kAlertHour = 9;
@@ -21,24 +20,21 @@ const int kCheckEveryDays = 7;
 /// Suggestion: buy enough to last this many days.
 const int kTargetDays = 15;
 
-/// Facts about one feed, per kg of DRY feed. All values are general estimates.
+/// Facts about one feed. General estimates.
 class FeedKind {
   final String key;
   final double dry; // dry part of the feed (green fodder is about 80% water)
-  final double energy; // MJ of energy
-  final double protein; // grams of protein
-  final int maxParts; // most it may be of a milk animal's feed, in 24ths
   final bool rough; // fodder, silage and straw; the stomach needs these
-  const FeedKind(this.key, this.dry, this.energy, this.protein, this.maxParts, this.rough);
+  const FeedKind(this.key, this.dry, {this.rough = false});
 }
 
 const List<FeedKind> kFeedCatalog = [
-  FeedKind('green_fodder', 0.20, 9.0, 110, 20, true),
-  FeedKind('wanda', 0.90, 11.0, 170, 9, false),
-  FeedKind('wheat_straw', 0.90, 6.0, 35, 24, true),
-  FeedKind('cotton_cake', 0.92, 10.0, 230, 4, false),
-  FeedKind('maize', 0.88, 13.2, 90, 5, false),
-  FeedKind('silage', 0.35, 10.3, 72, 20, true),
+  FeedKind('green_fodder', 0.20, rough: true),
+  FeedKind('wanda', 0.90),
+  FeedKind('wheat_straw', 0.90, rough: true),
+  FeedKind('cotton_cake', 0.92),
+  FeedKind('maize', 0.88),
+  FeedKind('silage', 0.35, rough: true),
 ];
 
 FeedKind? feedKindOf(String key) {

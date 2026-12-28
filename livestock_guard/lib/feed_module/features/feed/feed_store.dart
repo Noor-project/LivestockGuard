@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../core/prefs.dart';
+import 'farm_animals.dart';
 import 'feed_item.dart';
-import 'feed_mix.dart';
 import 'feed_needs.dart';
 import 'feed_service.dart';
 import 'feed_text.dart';
@@ -15,14 +16,22 @@ class FeedStore extends ChangeNotifier {
   List<FeedItem> feeds = [];
   List<FeedEntry> purchases = [];
   List<FeedEntry> usage = [];
+
+  /// From the Animals page, and what the farmer told here about their milk.
+  List<FarmAnimal> animals = [];
+  List<MilkInfo> milk = [];
+
+  /// Worked out from these two.
+  Map<String, int> counts = {};
   List<HerdGroup> herd = [];
 
   bool _feedsIn = false;
-  bool _herdIn = false;
+  bool _animalsIn = false;
+  bool _milkIn = false;
 
   /// Feeds AND animals have arrived. With only one of them the first screen
   /// would show "add your animals" for a moment, also on a finished farm.
-  bool get ready => _feedsIn && _herdIn;
+  bool get ready => _feedsIn && _animalsIn && _milkIn;
   bool blocked = false; // Firestore rules refused one of our collections
   bool failed = false;
 
@@ -39,9 +48,15 @@ class FeedStore extends ChangeNotifier {
       _settle();
     });
     _listen(s.watchPurchases(), (v) => purchases = v..sort((a, b) => b.date.compareTo(a.date)));
-    _listen(s.watchHerd(), (v) {
-      herd = v..sort((a, b) => _order(a.type).compareTo(_order(b.type)));
-      _herdIn = true;
+    _listen(s.watchAnimals(), (v) {
+      animals = v;
+      _animalsIn = true;
+      _workOutHerd();
+    });
+    _listen(s.watchMilk(), (v) {
+      milk = v;
+      _milkIn = true;
+      _workOutHerd();
     });
     if (_usageWanted) _loadUsage();
   }
@@ -75,7 +90,16 @@ class FeedStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  static int _order(String type) => kAnimalKinds.indexWhere((k) => k.key == type);
+  void _workOutHerd() {
+    counts = countAnimals(animals, DateTime.now());
+    herd = buildHerd(counts, milk);
+  }
+
+  /// Calves that still live on milk; they are not counted.
+  int get tooYoung {
+    final now = DateTime.now();
+    return animals.where((a) => a.feedKind(now) == null && (a.monthsOld(now) ?? 99) < FarmAnimal.milkFedMonths).length;
+  }
 
   /// The feed that finishes first comes first.
   void _sort() {
@@ -89,6 +113,7 @@ class FeedStore extends ChangeNotifier {
   /// Called when the app is opened again and every half hour, because the day
   /// may have changed.
   void tick() {
+    _workOutHerd(); // calves grow up
     _sort();
     _settle();
     notifyListeners();
@@ -114,9 +139,13 @@ class FeedStore extends ChangeNotifier {
     feeds = [];
     purchases = [];
     usage = [];
+    animals = [];
+    milk = [];
+    counts = {};
     herd = [];
     _feedsIn = false;
-    _herdIn = false;
+    _animalsIn = false;
+    _milkIn = false;
     return restart();
   }
 
@@ -160,46 +189,13 @@ class FeedStore extends ChangeNotifier {
   }
 
   double get dailyKg => feeds.fold(0, (s, f) => s + f.dailyKg);
-  double get milkNow => herd.fold(0, (s, g) => s + g.count * g.milkLitres);
 
-  /// Kinds the farmer has in stock now.
-  Set<String> get kindsInStock {
+  /// Only wanda, khal or maize is left. Without fodder or straw the animals
+  /// get ill, so the farmer is warned. His own feeds may be fodder: no warning.
+  bool get noRoughage {
     final now = DateTime.now();
-    return {
-      for (final f in feeds)
-        if (f.feedKind != null && f.stockNow(now) > 0) f.kind,
-    };
-  }
-
-  String _mixKey = '';
-  String _toBuyKey = '';
-  FeedMix _mix = FeedMix.empty;
-  ({String kind, double litres})? _toBuy;
-
-  void _work() {
-    final kinds = kindsInStock;
-    final animals = herd.map((g) => '${g.type}:${g.count}:${g.milkLitres}').join('|');
-    final key = '$animals#${(kinds.toList()..sort()).join(',')}';
-    if (key == _mixKey) return; // nothing changed, keep the last answer
-    _mixKey = key;
-    _mix = FeedMixer.best(herd, kinds);
-    _toBuyKey = '';
-  }
-
-  /// The best mix of everything in stock, for the whole farm.
-  FeedMix get mix {
-    _work();
-    return _mix;
-  }
-
-  /// Only the milk screen asks for this, so it is worked out only there.
-  ({String kind, double litres})? get bestToBuy {
-    _work();
-    if (_toBuyKey != _mixKey) {
-      _toBuy = FeedMixer.bestToBuy(herd, kindsInStock);
-      _toBuyKey = _mixKey;
-    }
-    return _toBuy;
+    final left = feeds.where((f) => f.canGive(now));
+    return herd.isNotEmpty && left.isNotEmpty && left.every((f) => f.feedKind?.rough == false);
   }
 
   /// Kind -> kg becomes feed id -> kg. Two entries of the same kind share it.
@@ -229,16 +225,20 @@ class FeedStore extends ChangeNotifier {
   /// True while the daily amounts are the ones worked out from the animals.
   bool get followsNeed => !_differs(needKg);
 
-  /// The mix for most milk, only from feeds that are in stock.
-  Map<String, double> get suggestedKg {
-    final m = mix;
-    if (m.farmKg.isEmpty) return const {};
-    final now = DateTime.now();
-    return _toFeeds(m.farmKg, feeds.where((f) => f.stockNow(now) > 0).toList());
-  }
+  String get _herdKey => [
+        FeedService.instance.farmId,
+        for (final g in herd) '${g.type}:${g.count}:${g.milkLitres}',
+      ].join('|');
 
-  /// True when the milk mix is clearly different from what is given now.
-  bool get hasBetterMix => _differs(suggestedKg);
+  /// The animals or their milk have changed, and the daily amounts have not.
+  bool get amountsOutdated =>
+      herd.isNotEmpty && dailyKg > 0 && !followsNeed && Prefs.herdSeen.value != _herdKey;
+
+  /// The farmer wants his own amounts for these animals: do not ask again.
+  void keepAmounts() {
+    Prefs.setHerdSeen(_herdKey);
+    notifyListeners();
+  }
 
   List<FeedEntry> historyOf(String feedId) =>
       [...purchases, ...usage].where((e) => e.feedItemId == feedId).toList()..sort((a, b) => b.date.compareTo(a.date));
@@ -250,8 +250,11 @@ class FeedStore extends ChangeNotifier {
     return null;
   }
 
-  Iterable<FeedEntry> purchasesIn(DateTime month) =>
-      purchases.where((p) => p.date.year == month.year && p.date.month == month.month);
-
-  double costIn(DateTime month) => purchasesIn(month).fold(0, (s, p) => s + p.cost);
+  /// The day stock was last added, by a purchase or by hand.
+  DateTime? addedOn(FeedItem f) {
+    final bought = lastPurchase(f.id)?.date;
+    final written = f.addedDate;
+    if (bought == null || written == null) return bought ?? written;
+    return bought.isAfter(written) ? bought : written;
+  }
 }
