@@ -121,7 +121,7 @@ class _FeedPlanScreenState extends State<FeedPlanScreen> {
             ),
             if (_edit == null)
               Text(fmtQty(kg, 'kg'),
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: context.colors.primary)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.colors.primary)),
           ]),
           if (_edit != null) ...[
             const SizedBox(height: 12),

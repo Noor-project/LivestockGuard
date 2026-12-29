@@ -32,8 +32,8 @@ class LastBuys extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${f.name}: ${fmtBought(p, f)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    Text('${fmtDate(p.date)}${p.cost > 0 ? '  •  ${fmtMoney(p.cost)}' : ''}',
+                    Text(S.line('${f.name}: ${fmtBought(p, f)}'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    Text(S.line('${fmtDate(p.date)}${p.cost > 0 ? '  •  ${fmtMoney(p.cost)}' : ''}'),
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 ),

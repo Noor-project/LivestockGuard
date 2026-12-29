@@ -82,6 +82,7 @@ class FeedService {
     required String unit,
     required String kind,
     required double kgPerUnit,
+    required double bagKg,
     required double dailyUse,
     required double stock,
     bool fromField = false,
@@ -93,6 +94,7 @@ class FeedService {
       'unit': unit,
       'kind': kind,
       'kgPerUnit': kgPerUnit,
+      'bagKg': bagKg,
       'dailyUse': dailyUse,
       'warnDays': kDefaultWarnDays,
       'lowStockLimit': dailyUse * kDefaultWarnDays, // team rule: low when stock <= limit
@@ -121,6 +123,7 @@ class FeedService {
         'unit': f.unit,
         'kind': f.kind,
         'kgPerUnit': f.kgPerUnit,
+        'bagKg': f.kgPerUnit,
         'currentStock': f.currentStock,
         'fromField': f.fromField,
         'dailyUse': f.dailyUse,
@@ -145,7 +148,8 @@ class FeedService {
   Future<bool> stockIsRight(String id) =>
       _commit(_db.batch()..update(_items.doc(id), {'checkedDate': _at(DateTime.now())}));
 
-  /// Weekly question, answer "no": the farmer writes the real stock.
+  /// Weekly question, answer "no": the farmer writes the real stock. [stock] is
+  /// in units of the feed's own kgPerUnit.
   Future<bool> setStock(String id, double stock) {
     final now = _at(DateTime.now());
     return _commit(_db.batch()..update(_items.doc(id), {'currentStock': stock, 'stockDate': now, 'checkedDate': now}));
@@ -220,13 +224,17 @@ class FeedService {
   /// agree. increment() also works offline and with two phones at once.
   /// [bought] units of [kgOfOne] kg each, for example 5 bags of 40 kg. The
   /// stock keeps its own unit, so 5 bags of 40 kg add 4 bags of 50 kg.
-  Future<bool> buy(FeedItem f, double bought, {required double kgOfOne, double priceOfOne = 0, DateTime? date}) {
+  Future<bool> buy(FeedItem f, double bought, {required double kgOfOne, double priceOfOne = 0, DateTime? date, String? id}) {
     final quantity = bought * kgOfOne / f.kgPerUnit;
     final now = DateTime.now();
     final eaten = f.currentStock - f.stockNow(now);
     final batch = _db.batch()
-      ..update(_items.doc(f.id), {'currentStock': FieldValue.increment(quantity - eaten), 'stockDate': _at(now)})
-      ..set(_purchases.doc(), {
+      ..update(_items.doc(f.id), {
+        'currentStock': FieldValue.increment(quantity - eaten),
+        'stockDate': _at(now),
+        'bagKg': kgOfOne,
+      })
+      ..set(_purchases.doc(id), {
         'farmId': farmId,
         'feedItemId': f.id,
         'quantity': quantity,
@@ -239,6 +247,18 @@ class FeedService {
     f.eatenDays(now).forEach((e) => batch.set(_usageOf(f.id, e.day), _usageData(f.id, e.quantity, e.day)));
     return _commit(batch);
   }
+
+  /// A name for the next purchase, so that it can be taken back.
+  String newPurchaseId() => _purchases.doc().id;
+
+  /// Takes back a purchase that was saved a moment ago.
+  /// [f] is the feed as it was before, also its bag weight.
+  Future<bool> undoPurchase(String id, FeedItem f, double bought, {required double kgOfOne}) => _commit(_db.batch()
+    ..delete(_purchases.doc(id))
+    ..update(_items.doc(f.id), {
+      'currentStock': FieldValue.increment(-bought * kgOfOne / f.kgPerUnit),
+      'bagKg': f.bagKg,
+    }));
 
   /// Removes a wrong record and puts the stock back.
   Future<bool> undoEntry(FeedItem f, FeedEntry e) {

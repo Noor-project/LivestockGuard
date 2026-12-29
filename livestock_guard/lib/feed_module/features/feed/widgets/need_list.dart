@@ -15,7 +15,7 @@ class NeedList extends StatelessWidget {
   static String text(double v) {
     if (v <= 0) return S.t('not_needed');
     // 0.25 kg for a goat must not be shown as 0.3.
-    return v < 1 ? '${v.toStringAsFixed(2)} ${S.t('kg')}' : fmtQty(v, 'kg');
+    return v < 1 ? S.line('${v.toStringAsFixed(2)} ${S.t('kg')}') : fmtQty(v, 'kg');
   }
 
   @override
@@ -24,12 +24,12 @@ class NeedList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
-              Picture(k, size: 46),
+              Picture(k, size: 40),
               const SizedBox(width: 12),
-              Expanded(child: Text(S.t(k), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(S.t(k), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
               Text(text(kg[k] ?? 0),
                   style: TextStyle(
-                      fontSize: (kg[k] ?? 0) > 0 ? 20 : 15,
+                      fontSize: (kg[k] ?? 0) > 0 ? 17 : 14,
                       fontWeight: FontWeight.w800,
                       color: (kg[k] ?? 0) > 0 ? context.colors.primary : context.colors.muted)),
             ]),

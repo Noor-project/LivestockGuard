@@ -3,6 +3,7 @@ import '../../core/prefs.dart';
 import '../../core/strings.dart';
 import 'feed_constants.dart';
 import 'feed_item.dart';
+import 'feed_store.dart';
 
 String fmtBig(num v) => NumberFormat('#,##0').format(v);
 
@@ -11,9 +12,21 @@ String fmtQty(double v, String unit) {
   if (unit == 'kg' && Prefs.mann.value && v.round() >= 40) {
     final kg = v.round();
     final rest = kg % 40;
-    return '${kg ~/ 40} ${S.t('mann')}${rest > 0 ? ' $rest ${S.t('kg')}' : ''}';
+    return S.line('${kg ~/ 40} ${S.t('mann')}${rest > 0 ? ' $rest ${S.t('kg')}' : ''}');
   }
-  return '${v >= 1000 ? fmtBig(v) : fmtNum(v)} ${S.t(unit)}';
+  final n = v >= 1000 ? fmtBig(v) : fmtNum(v);
+  // English: 1 bag, 12 bags.
+  final many = S.lang.value == 'en' && n != '1' && const {'bag', 'bale', 'ton'}.contains(unit);
+  return S.line('$n ${S.t(unit)}${many ? 's' : ''}');
+}
+
+/// The weight of one bag as the farmer knows it: that of the last bags he
+/// bought or wrote down. The stock itself may be kept in bags of another weight.
+double bagKgOf(FeedItem f) {
+  if (f.unit != 'bag' && f.unit != 'bale') return f.kgPerUnit;
+  if (f.bagKg > 0) return f.bagKg;
+  final last = FeedStore.instance.lastPurchase(f.id);
+  return last != null && last.boughtUnit == f.unit && last.boughtKg > 0 ? last.boughtKg : f.kgPerUnit;
 }
 
 /// Easy numbers for the farmer: 284 kg, 28 kg, 4.5 kg.
@@ -24,42 +37,51 @@ double easyKg(double kg) {
   return half > 0 ? half : 0.5;
 }
 
-String fmtMoney(double v) => '${S.t('rs')} ${fmtBig(v)}';
+String fmtMoney(double v) => S.line('${S.t('rs')} ${fmtBig(v)}');
 
 /// "5 days left" / "Finished"
-String fmtLeft(int days) => days <= 0 ? S.t('finished') : S.f('left_days', {'d': days});
+String fmtLeft(int days) =>
+    days <= 0 ? S.t('finished') : (days == 1 ? S.t('one_day_left') : S.f('left_days', {'d': days}));
 
 String fmtDate(DateTime d) {
   final now = DateTime.now();
-  if (sameDay(d, now)) return '${S.t('today')}, ${DateFormat('h:mm a').format(d)}';
+  if (sameDay(d, now)) return S.line('${S.t('today')}, ${S.latin(DateFormat('h:mm a').format(d))}');
   if (sameDay(d, DateTime(now.year, now.month, now.day - 1))) return S.t('yesterday');
-  return DateFormat('d MMM yyyy').format(d);
+  return fmtDay(d);
 }
 
 /// "28 Dec 2026", also for today.
-String fmtDay(DateTime d) => DateFormat('d MMM yyyy').format(d);
+String fmtDay(DateTime d) => S.latin(DateFormat('d MMM yyyy').format(d));
 
 /// "1,210 kg left. Buy 2,420 kg to last 15 days."
 String buyAdvice(FeedItem f) {
   final now = DateTime.now();
-  final buy = f.buyAmount(now);
+  final buy = f.buyAmount(now, kgOfOne: bagKgOf(f));
   final left = fmtStock(f, now);
   if (buy <= 0) return S.f('stock_left', {'q': left});
   return S.f('buy_advice', {'q': left, 'b': fmtQty(buy, f.unit), 'd': kTargetDays});
 }
 
-String fmtKg(double kg) => '${kg >= 1000 ? fmtBig(kg) : fmtNum(kg)} ${S.t('kg')}';
+String fmtKg(double kg) => S.line('${kg >= 1000 ? fmtBig(kg) : fmtNum(kg)} ${S.t('kg')}');
 
 /// "8 bags (400 kg)": for bags and bales the weight is always shown too.
 String fmtAmount(double v, FeedItem f) =>
-    f.unit == 'bag' || f.unit == 'bale' ? '${fmtQty(v, f.unit)} (${fmtKg(v * f.kgPerUnit)})' : fmtQty(v, f.unit);
+    f.unit == 'bag' || f.unit == 'bale' ? _weighed(v, f.unit, f.kgPerUnit) : fmtQty(v, f.unit);
 
-String fmtStock(FeedItem f, DateTime now) => fmtAmount(f.stockNow(now), f);
+String _weighed(double v, String unit, double kgOfOne) => S.line('${fmtQty(v, unit)} (${fmtKg(v * kgOfOne)})');
+
+/// The stock, counted in the bags the farmer knows: 24 bags of 25 kg stay 24.
+String fmtStock(FeedItem f, DateTime now) {
+  final stock = f.stockNow(now);
+  if (f.unit != 'bag' && f.unit != 'bale') return fmtQty(stock, f.unit);
+  final one = bagKgOf(f);
+  return _weighed(stock * f.kgPerUnit / one, f.unit, one);
+}
 
 /// "5 bags × 40 kg = 200 kg", as the farmer wrote it.
 String fmtBought(FeedEntry e, FeedItem f) {
   if (e.boughtQty <= 0) return fmtAmount(e.quantity, f);
   final q = fmtQty(e.boughtQty, e.boughtUnit);
   final weighed = e.boughtUnit == 'bag' || e.boughtUnit == 'bale';
-  return weighed ? '$q × ${fmtNum(e.boughtKg)} ${S.t('kg')} = ${fmtKg(e.boughtQty * e.boughtKg)}' : q;
+  return weighed ? S.line('$q × ${fmtKg(e.boughtKg)} = ${fmtKg(e.boughtQty * e.boughtKg)}') : q;
 }

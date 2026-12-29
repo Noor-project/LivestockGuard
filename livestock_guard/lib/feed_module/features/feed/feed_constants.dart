@@ -1,6 +1,3 @@
-/// Change this to the real farmId after login exists.
-const String kTestFarmId = 'test-farm';
-
 /// Units a farmer can pick. (No litre, on purpose.)
 const List<String> kUnits = ['kg', 'mann', 'bag', 'bale', 'ton'];
 
@@ -19,6 +16,9 @@ const int kCheckEveryDays = 7;
 
 /// Suggestion: buy enough to last this many days.
 const int kTargetDays = 15;
+
+/// The bar on the Today page is full from this many days on.
+const int kFullDays = 30;
 
 /// Facts about one feed. General estimates.
 class FeedKind {

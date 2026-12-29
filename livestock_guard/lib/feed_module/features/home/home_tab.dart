@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../theme/app_text.dart';
+import '../../../widgets/app_card.dart';
 import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
@@ -58,45 +60,56 @@ class HomeTab extends StatelessWidget {
     final stock = store.feeds.fold<double>(0, (sum, f) => sum + f.stockNow(now) * f.kgPerUnit);
     final today = store.dailyKg > 0 ? store.dailyKg : need;
     if (stock <= 0 && today <= 0) return const SizedBox.shrink();
-    return Panel(
-      color: context.colors.mist,
-      child: Row(children: [
-        Expanded(child: _number(context, Icons.inventory_2_outlined, S.t('stock_now'), stock)),
-        const SizedBox(width: 12),
-        Expanded(child: _number(context, Icons.today, S.t('need_all'), today)),
-      ]),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _number(context, Icons.inventory_2_outlined, S.t('stock_now'), stock, warn: store.lowFeeds.isNotEmpty)),
+          const SizedBox(width: 12),
+          Expanded(child: _number(context, Icons.today, S.t('need_all'), today)),
+        ]),
+      ),
     );
   }
 
-  Widget _number(BuildContext context, IconData icon, String label, double kg) => Column(children: [
-        Icon(icon, color: context.colors.primary, size: 28),
-        const SizedBox(height: 4),
-        Text(label,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.colors.onMist)),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(fmtQty(kg, 'kg'),
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: context.colors.primary)),
-        ),
-      ]);
+  /// A small card like the ones on the Home page.
+  Widget _number(BuildContext context, IconData icon, String label, double kg, {bool warn = false}) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: warn ? context.colors.cautionTint : scheme.primaryContainer,
+            child: Icon(icon, size: 18, color: warn ? context.colors.caution : scheme.onPrimaryContainer),
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(fmtQty(kg, 'kg'), style: AppText.statValue.copyWith(color: scheme.onSurface)),
+          ),
+          Text(label, style: AppText.caption.copyWith(color: scheme.onSurfaceVariant)),
+        ]),
+      ),
+    );
+  }
 
   Widget _feeds(BuildContext context, FeedStore store) {
     final now = DateTime.now();
     final feeds = store.feeds; // lowest first
-    final longest = feeds.fold<int>(kTargetDays, (m, f) => (f.daysLeft(now) ?? 0) > m ? f.daysLeft(now)! : m);
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(S.t('each_feed'), style: Theme.of(context).textTheme.titleMedium),
-        for (final f in feeds) _row(context, f, now, longest),
+        for (final f in feeds) _row(context, f, now),
       ]),
     );
   }
 
-  Widget _row(BuildContext context, FeedItem f, DateTime now, int longest) {
+  Widget _row(BuildContext context, FeedItem f, DateTime now) {
     final days = f.daysLeft(now);
     final low = f.isLow(now);
-    final color = low ? context.colors.risk : context.colors.good;
+    final color = context.colors.forStock(low: low, days: days, fine: context.colors.good);
     final small = Theme.of(context).textTheme.bodySmall;
     final row = Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -106,17 +119,17 @@ class HomeTab extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(f.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-              Text(f.fromField ? S.t('from_field') : '${S.t('in_stock')}: ${fmtStock(f, now)}', style: small),
-              if (f.dailyUse > 0) Text('${S.t('need_today')}: ${fmtQty(f.dailyKg, 'kg')}', style: small),
+              Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              Text(f.fromField ? S.t('from_field') : S.line('${S.t('in_stock')}: ${fmtStock(f, now)}'), style: small),
+              if (f.dailyUse > 0) Text(S.line('${S.t('need_today')}: ${fmtQty(f.dailyKg, 'kg')}'), style: small),
             ]),
           ),
           if (low) ...[Icon(Icons.warning_amber_rounded, color: color, size: 20), const SizedBox(width: 4)],
           if (days != null)
             Text(low ? fmtLeft(days) : S.f('n_days', {'d': days}),
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
         ]),
-        if (days != null) ...[const SizedBox(height: 6), BarLine(days / longest, color: color)],
+        if (days != null) ...[const SizedBox(height: 6), BarLine((days / kFullDays).clamp(0, 1).toDouble(), color: color)],
         if (low)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -125,7 +138,7 @@ class HomeTab extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(S.t('bought_btn'),
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: context.colors.primary)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.colors.primary)),
               ),
               Icon(Icons.chevron_right, color: context.colors.primary),
             ]),
@@ -136,49 +149,22 @@ class HomeTab extends StatelessWidget {
     return low ? InkWell(onTap: () => showBuySheet(context, f), child: row) : row;
   }
 
-  Widget _addAnimals(BuildContext context) => _action(
-        context,
-        icon: Icons.pets,
-        title: S.t('add_animals'),
-        text: S.t('start_animals_text'),
-        next: true,
-        onTap: () => openAddAnimal(context),
-      );
+  Widget _addAnimals(BuildContext context) =>
+      _button(S.t('add_animals'), main: true, onTap: () => openAddAnimal(context));
 
-  Widget _stock(BuildContext context, FeedStore store) => _action(
-        context,
-        icon: Icons.add_shopping_cart,
-        title: S.t('add_stock'),
-        text: S.t('start_stock_text'),
-        next: store.herd.isNotEmpty,
+  Widget _stock(BuildContext context, FeedStore store) => _button(
+        S.t('add_stock'),
+        main: store.animals.isNotEmpty,
         // The setup page lists what the animals need, so it needs animals.
         onTap: () =>
             openScreen<Object?>(context, store.herd.isEmpty ? const FeedFormScreen() : const StockSetupScreen()),
       );
 
-  /// [next] is the step that is still missing; it stands out in colour.
-  Widget _action(BuildContext context,
-      {required IconData icon,
-      required String title,
-      required String text,
-      required bool next,
-      required VoidCallback onTap}) {
-    final c = context.colors;
-    final color = next ? c.onPrimary : c.primary;
-    return Panel(
-      color: next ? c.primary : null,
-      onTap: onTap,
-      child: Row(children: [
-        Icon(icon, color: color, size: 30),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color)),
-            Text(text, style: TextStyle(fontSize: 14, color: next ? c.onPrimary : c.muted)),
-          ]),
-        ),
-        Icon(Icons.chevron_right, color: color),
-      ]),
-    );
-  }
+  /// The same button as on the other tabs. [main] is the step to do first.
+  Widget _button(String text, {required bool main, required VoidCallback onTap}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: main
+            ? FilledButton.icon(onPressed: onTap, icon: const Icon(Icons.add), label: Text(text))
+            : OutlinedButton.icon(onPressed: onTap, icon: const Icon(Icons.add), label: Text(text)),
+      );
 }

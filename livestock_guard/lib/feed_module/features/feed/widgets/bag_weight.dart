@@ -41,7 +41,7 @@ class _BagWeightState extends State<BagWeight> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final w in kBagWeights[widget.unit]!)
             PickChip(
-              label: '${fmtNum(w)} ${S.t('kg')}',
+              label: S.line('${fmtNum(w)} ${S.t('kg')}'),
               selected: !_other && widget.kg == w,
               onTap: () {
                 setState(() => _other = false);

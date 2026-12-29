@@ -22,6 +22,9 @@ class FeedItem {
   final String kind; // key from kFeedCatalog, or ''
   final double kgPerUnit;
 
+  /// Weight of the bags the farmer uses now; 0 in old records. See bagKgOf.
+  final double bagKg;
+
   /// The day [currentStock] belongs to.
   final DateTime? stockDate;
 
@@ -43,6 +46,7 @@ class FeedItem {
     this.warnDays = kDefaultWarnDays,
     this.kind = '',
     this.kgPerUnit = 1,
+    this.bagKg = 0,
     this.stockDate,
     this.checkedDate,
     this.addedDate,
@@ -139,6 +143,7 @@ class FeedItem {
       dailyUse: daily,
       kind: kind.isNotEmpty ? kind : guessKind(_s(m['name'])),
       kgPerUnit: kgPer > 0 ? kgPer : (kKgPerUnit[unit] ?? 1),
+      bagKg: _d(m['bagKg']),
       stockDate: date is Timestamp ? date.toDate() : null,
       checkedDate: checked is Timestamp ? checked.toDate() : null,
       addedDate: added is Timestamp ? added.toDate() : null,
