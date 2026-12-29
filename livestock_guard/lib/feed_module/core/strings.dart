@@ -12,7 +12,14 @@ class S {
   static String tIn(String code, String key) => _t[key]?[code == 'en' ? 2 : 1] ?? key;
   static String fIn(String code, String key, Map<String, Object> values) => _fill(tIn(code, key), values);
 
-  static String f(String key, Map<String, Object> values) => _fill(t(key), values);
+  static String f(String key, Map<String, Object> values) => line(_fill(t(key), values));
+
+  /// Keeps an Urdu line with numbers in it in the right order, also on a page
+  /// that runs from left to right (Unicode: right-to-left isolate).
+  static String line(String text) => lang.value == 'ur' ? '\u2067$text\u2069' : text;
+
+  /// The same for a date or an English part inside an Urdu line.
+  static String latin(String text) => lang.value == 'ur' ? '\u2066$text\u2069' : text;
 
   static String _fill(String text, Map<String, Object> values) {
     var out = text;
@@ -58,7 +65,9 @@ class S {
     'error': ['Kuch ghalat ho gaya. Internet check kar ke dobara koshish karein.', 'کچھ غلط ہو گیا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔', 'Something went wrong. Check internet and try again.'],
     'try_again': ['Dobara koshish karein', 'دوبارہ کوشش کریں', 'Try again'],
     'slow_net': ['Internet slow hai. Thora intezar karein.', 'انٹرنیٹ سست ہے۔ تھوڑا انتظار کریں۔', 'The internet is slow. Please wait a little.'],
-    'blocked': ['Firestore rules data rok rahe hain. Firebase Console > Firestore > Rules mein firestore.rules paste kar ke Publish karein.', 'فائر اسٹور رولز ڈیٹا روک رہے ہیں۔ Firebase Console میں Firestore کے Rules میں firestore.rules پیسٹ کر کے Publish کریں۔', 'Firestore rules are blocking data. In Firebase Console > Firestore > Rules paste firestore.rules and press Publish.'],
+    'blocked': ['Data nahi khul saka. Profile se logout kar ke dobara login karein.', 'ڈیٹا نہیں کھل سکا۔ پروفائل سے لاگ آؤٹ کر کے دوبارہ لاگ ان کریں۔', 'Your data could not be opened. Log out on the Profile page and log in again.'],
+    'undo': ['Wapas lein', 'واپس لیں', 'Undo'],
+    'undone': ['Khareedari hata di gayi.', 'خریداری ہٹا دی گئی۔', 'The purchase was removed.'],
     'rs': ['Rs', 'روپے', 'Rs'],
     'kg': ['kg', 'کلو', 'kg'],
     'bag': ['bori', 'بوری', 'bag'],
@@ -120,8 +129,6 @@ class S {
     // Home
     'n_days': ['{d} din', '{d} دن', '{d} days'],
     'todays_feed': ['Rozana ki miqdar', 'روزانہ کی مقدار', 'Daily amounts'],
-    'start_animals_text': ['Phir app batayegi ke unhein rozana kitni feed chahiye.', 'پھر ایپ بتائے گی کہ انہیں روزانہ کتنا چارہ چاہیے۔', 'The app then tells you how much feed they need each day.'],
-    'start_stock_text': ['Phir app batayegi ke kitne din chalegi, aur kam hone par alert degi.', 'پھر ایپ بتائے گی کہ کتنے دن چلے گا، اور کم ہونے پر الرٹ دے گی۔', 'The app then shows how long it lasts and alerts you when it is low.'],
     'stock_now': ['Abhi stock mein', 'ابھی اسٹاک میں', 'In stock now'],
     'need_today': ['Aaj lagega', 'آج لگے گا', 'Needed today'],
     'need_all': ['Aaj sara chara', 'آج سارا چارہ', 'All feed for today'],

@@ -45,7 +45,7 @@ class FieldLine extends StatelessWidget {
         value: item.fromField,
         onChanged: (on) => _change(context, on),
         contentPadding: EdgeInsets.zero,
-        title: Text(S.t('q_field'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        title: Text(S.t('q_field'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
       );
 }
 

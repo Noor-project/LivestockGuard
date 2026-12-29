@@ -34,7 +34,7 @@ class DateRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Text(S.t('date'), style: Theme.of(context).textTheme.titleMedium)),
           Text(fmtDay(date),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.colors.primary)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.colors.primary)),
           const SizedBox(width: 6),
           Icon(Icons.edit_outlined, size: 20, color: context.colors.primary),
         ]),

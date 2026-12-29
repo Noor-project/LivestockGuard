@@ -33,7 +33,7 @@ class RemindersScreen extends StatelessWidget {
           return PageBody(
             children: [
               const PhoneAlarmPanel(),
-              SectionTitle('${S.t('waiting')} (${waiting.length})'),
+              SectionTitle(S.line('${S.t('waiting')} (${waiting.length})')),
               if (waiting.isEmpty)
                 NoteBox(
                   S.t('all_fine'),
@@ -149,7 +149,7 @@ class RemindersScreen extends StatelessWidget {
                 Text(
                   day == null
                       ? S.t('done_word')
-                      : '${S.t('done_word')}: ${fmtDate(day)}',
+                      : S.line('${S.t('done_word')}: ${fmtDate(day)}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
@@ -8,7 +9,7 @@ import 'strings.dart';
 
 const kNumberKeyboard = TextInputType.numberWithOptions(decimal: true);
 
-/// Language, text direction and theme of the feed module. With this around
+/// Language and theme of the feed module. With this around
 /// every page it has its own text sizes, in the light or dark colours of the app.
 class FeedScope extends StatelessWidget {
   final WidgetBuilder builder;
@@ -19,11 +20,10 @@ class FeedScope extends StatelessWidget {
         listenable: Listenable.merge([S.lang, Prefs.mann]),
         builder: (context, _) => Theme(
           data: feedThemeOf(context),
-          child: Directionality(
-            textDirection: S.lang.value == 'ur' ? TextDirection.rtl : TextDirection.ltr,
-            // The key draws everything again when the language changes.
-            child: KeyedSubtree(key: ValueKey('${S.lang.value} ${Prefs.mann.value}'), child: Builder(builder: builder)),
-          ),
+          // The key draws everything again when the language changes. Left to
+          // right or right to left is decided by the app (lib/main.dart), so all
+          // tabs look alike.
+          child: KeyedSubtree(key: ValueKey('${S.lang.value} ${Prefs.mann.value}'), child: Builder(builder: builder)),
         ),
       );
 }
@@ -49,24 +49,46 @@ Future<T?> openSheet<T>(BuildContext context, Widget child) => showModalBottomSh
       builder: (_) => FeedScope(builder: (_) => child),
     );
 
-void showNote(ScaffoldMessengerState messenger, String text, {bool bad = false}) {
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      backgroundColor: bad ? AppColors.riskText : AppColors.primaryDark,
-      behavior: SnackBarBehavior.floating,
-      content: Text(text, style: const TextStyle(fontSize: 16, color: Colors.white)),
-    ));
+/// A short message at the bottom. With [undo] it has an "Undo" button and stays
+/// a little longer.
+void showNote(ScaffoldMessengerState messenger, String text, {bool bad = false, VoidCallback? undo}) {
+  messenger.hideCurrentSnackBar();
+  final note = messenger.showSnackBar(SnackBar(
+    backgroundColor: bad ? AppColors.riskText : AppColors.primaryDark,
+    behavior: SnackBarBehavior.floating,
+    content: Text(text, style: const TextStyle(fontSize: 15, color: Colors.white)),
+    action: undo == null
+        ? null
+        : SnackBarAction(label: S.t('undo'), textColor: const Color(0xFFFFB870), onPressed: undo),
+  ));
+  if (undo == null) return;
+  // Newer Flutter keeps a message with a button until it is tapped.
+  final timer = Timer(const Duration(seconds: 8), note.close);
+  note.closed.then((_) => timer.cancel());
+}
+
+/// Runs [undo] and says how it went. The page it came from may be closed.
+Future<void> _runUndo(ScaffoldMessengerState messenger, Future<bool> Function() undo) async {
+  try {
+    await undo();
+    if (messenger.mounted) showNote(messenger, S.t('undone'));
+  } catch (e) {
+    debugPrint('Feed: $e');
+    if (messenger.mounted) showNote(messenger, S.t('error'), bad: true);
+  }
 }
 
 /// Runs a save and shows the result. Returns true if it worked.
-Future<bool> runSave(BuildContext context, Future<bool> Function() job, {String? done}) async {
+Future<bool> runSave(BuildContext context, Future<bool> Function() job,
+    {String? done, Future<bool> Function()? undo}) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     final sent = await job();
-    showNote(messenger, sent ? (done ?? S.t('saved')) : S.t('saved_offline'));
+    showNote(messenger, sent ? (done ?? S.t('saved')) : S.t('saved_offline'),
+        undo: undo == null ? null : () => _runUndo(messenger, undo));
     return true;
   } catch (e) {
+    debugPrint('Feed: $e'); // for the developer; the farmer gets plain words
     // A pop-up, because a message at the bottom would hide behind a sheet.
     if (context.mounted) {
       await showDialog<void>(
@@ -93,11 +115,12 @@ Future<bool> confirm(BuildContext context, {required String title, String? text,
       title: Text(title),
       content: body ?? (text == null ? null : Text(text)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(S.t('cancel'), style: const TextStyle(fontSize: 16))),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(S.t('cancel'), style: const TextStyle(fontSize: 15))),
         FilledButton(
           style: FilledButton.styleFrom(
             minimumSize: const Size(96, 48),
-            backgroundColor: danger ? c.colors.risk : c.colors.primary,
+            backgroundColor: danger ? c.colors.risk : c.colors.button,
+            foregroundColor: danger ? c.colors.page : c.colors.onButton,
           ),
           onPressed: () => Navigator.pop(c, true),
           child: Text(yes ?? S.t('ok')),
@@ -198,7 +221,7 @@ class NoteBox extends StatelessWidget {
             child: Text(text,
                 style: TextStyle(
                     color: color ?? context.colors.onMist,
-                    fontSize: strong ? 19 : 15,
+                    fontSize: strong ? 16 : 14,
                     fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
           ),
         ]),
@@ -236,8 +259,8 @@ class StepperRow extends StatelessWidget {
   Widget _button(BuildContext context, IconData icon, VoidCallback? onTap) => IconButton.filled(
         iconSize: 28,
         style: IconButton.styleFrom(
-          backgroundColor: context.colors.primary,
-          foregroundColor: context.colors.onPrimary,
+          backgroundColor: context.colors.button,
+          foregroundColor: context.colors.onButton,
           disabledBackgroundColor: context.colors.mist,
           disabledForegroundColor: context.colors.muted,
           minimumSize: const Size(52, 52),
@@ -252,7 +275,7 @@ class StepperRow extends StatelessWidget {
         Expanded(
           child: Text(text,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.colors.primary)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.colors.primary)),
         ),
         _button(context, Icons.add, onMore),
       ]);
@@ -287,7 +310,7 @@ class PickChip extends StatelessWidget {
   Widget build(BuildContext context) => ChoiceChip(
         avatar: icon == null ? null : Icon(icon, size: 20, color: selected ? context.colors.onPrimary : context.colors.primary),
         label: Text(label,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? context.colors.onPrimary : context.colors.text)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: selected ? context.colors.onPrimary : context.colors.text)),
         selected: selected,
         showCheckmark: false,
         backgroundColor: context.colors.card,
@@ -313,7 +336,7 @@ class SaveButton extends StatelessWidget {
               ? SizedBox(
                   height: 22,
                   width: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.onPrimary))
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.primary))
               : Text(label ?? S.t('save')),
         ),
       );

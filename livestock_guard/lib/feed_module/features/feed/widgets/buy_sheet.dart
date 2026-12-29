@@ -5,7 +5,6 @@ import '../../../core/ui.dart';
 import '../feed_constants.dart';
 import '../feed_item.dart';
 import '../feed_service.dart';
-import '../feed_store.dart';
 import '../feed_text.dart';
 import 'bag_weight.dart';
 import 'date_row.dart';
@@ -26,17 +25,10 @@ class _BuySheet extends StatefulWidget {
 class _BuySheetState extends State<_BuySheet> {
   final _qty = TextEditingController();
   final _price = TextEditingController();
-  late double _kg = _startKg(); // weight of one bag of THIS purchase
+  late double _kg = bagKgOf(widget.item); // of THIS purchase, first the same as last time
   DateTime _date = DateTime.now();
   bool _saving = false;
   String? _error;
-
-  /// Bags weigh the same as last time, until the farmer says otherwise.
-  double _startKg() {
-    final last = FeedStore.instance.lastPurchase(widget.item.id);
-    final same = last != null && last.boughtKg > 0 && last.boughtUnit == widget.item.unit;
-    return same ? last.boughtKg : widget.item.kgPerUnit;
-  }
 
   @override
   void dispose() {
@@ -67,10 +59,14 @@ class _BuySheetState extends State<_BuySheet> {
       if (result.days != null) S.f('after_days', {'d': result.days!}),
     ].join(' ');
     setState(() => _saving = true);
+    final service = FeedService.instance;
+    final id = service.newPurchaseId();
+    final kg = _kg;
     final ok = await runSave(
       context,
-      () => FeedService.instance.buy(f, q, kgOfOne: _kg, priceOfOne: parseNum(_price.text), date: _date),
+      () => service.buy(f, q, kgOfOne: kg, priceOfOne: parseNum(_price.text), date: _date, id: id),
       done: text,
+      undo: () => service.undoPurchase(id, f, q, kgOfOne: kg),
     );
     if (!mounted) return;
     ok ? Navigator.pop(context) : setState(() => _saving = false);
@@ -80,7 +76,7 @@ class _BuySheetState extends State<_BuySheet> {
         tooltip: label,
         iconSize: 28,
         style: IconButton.styleFrom(
-            backgroundColor: context.colors.primary, foregroundColor: context.colors.onPrimary, minimumSize: const Size(52, 52)),
+            backgroundColor: context.colors.button, foregroundColor: context.colors.onButton, minimumSize: const Size(52, 52)),
         icon: Icon(icon),
         onPressed: onTap,
       );
@@ -92,12 +88,12 @@ class _BuySheetState extends State<_BuySheet> {
     final unit = S.t(f.unit);
     final q = parseNum(_qty.text), price = parseNum(_price.text);
     final advice = _kg > 0 ? f.buyAmount(now, kgOfOne: _kg) : 0.0;
-    return SheetBody(title: '${f.name}: ${S.t('how_much')}', children: [
+    return SheetBody(title: S.line('${f.name}: ${S.t('how_much')}'), children: [
       Row(children: [
-        Picture(f.kind, size: 64),
+        Picture(f.kind, size: 52),
         const SizedBox(width: 12),
         Expanded(
-          child: Text('${S.t('in_stock')}: ${fmtStock(f, now)}', style: Theme.of(context).textTheme.titleMedium),
+          child: Text(S.line('${S.t('in_stock')}: ${fmtStock(f, now)}'), style: Theme.of(context).textTheme.titleMedium),
         ),
       ]),
       const SizedBox(height: 16),
@@ -109,7 +105,7 @@ class _BuySheetState extends State<_BuySheet> {
             controller: _qty,
             keyboardType: kNumberKeyboard,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             onChanged: (_) => setState(() => _error = null),
             decoration: InputDecoration(hintText: '0', suffixText: unit, errorText: _error),
           ),
@@ -151,11 +147,11 @@ class _BuySheetState extends State<_BuySheet> {
     final low = days != null && days <= f.warnDays;
     return NoteBox(
       [
-        if (hasOwnWeight(f.unit)) '${fmtQty(q, f.unit)} × ${fmtNum(_kg)} ${S.t('kg')} = ${fmtKg(q * _kg)}',
+        if (hasOwnWeight(f.unit)) S.line('${fmtQty(q, f.unit)} × ${fmtKg(_kg)} = ${fmtKg(q * _kg)}'),
         S.f('after_buy', {'q': fmtAmount(r.stock, f)}),
         if (days != null) S.f('after_days', {'d': days}),
         if (days != null) low ? S.t('still_low') : S.f('next_alert', {'d': days - f.warnDays}),
-        if (price > 0) '${S.t('total')}: ${fmtMoney(price * q)}',
+        if (price > 0) S.line('${S.t('total')}: ${fmtMoney(price * q)}'),
       ].join('\n'),
       icon: low ? Icons.warning_amber_rounded : Icons.check_circle,
       color: low ? context.colors.risk : context.colors.good,

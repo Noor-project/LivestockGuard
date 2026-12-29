@@ -5,6 +5,7 @@ import '../feed_constants.dart';
 import '../feed_item.dart';
 import '../feed_service.dart';
 import '../feed_text.dart';
+import 'bag_weight.dart';
 import 'picture.dart';
 
 /// Once a week per feed: "Is about 14 bags of wanda left?" Yes / No.
@@ -69,20 +70,25 @@ class _RealStockSheetState extends State<_RealStockSheet> {
       return;
     }
     setState(() => _saving = true);
-    final ok = await runSave(context, () => FeedService.instance.setStock(widget.item.id, parseNum(_stock.text)));
+    final ok = await runSave(context, () => FeedService.instance.setStock(widget.item.id, parseNum(_stock.text) * bagKgOf(widget.item) / widget.item.kgPerUnit));
     if (!mounted) return;
     ok ? Navigator.pop(context) : setState(() => _saving = false);
   }
 
   @override
-  Widget build(BuildContext context) => SheetBody(title: '${widget.item.name}: ${S.t('q_have')}', children: [
+  Widget build(BuildContext context) => SheetBody(title: S.line('${widget.item.name}: ${S.t('q_have')}'), children: [
         TextField(
           controller: _stock,
           autofocus: true,
           keyboardType: kNumberKeyboard,
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
           onChanged: (_) => setState(() => _error = null),
-          decoration: InputDecoration(suffixText: S.t(widget.item.unit), errorText: _error),
+          decoration: InputDecoration(
+              suffixText: S.t(widget.item.unit),
+              helperText: hasOwnWeight(widget.item.unit)
+                  ? S.line('1 ${S.t(widget.item.unit)} = ${fmtKg(bagKgOf(widget.item))}')
+                  : null,
+              errorText: _error),
         ),
         const SizedBox(height: 20),
         SaveButton(saving: _saving, onPressed: _save),

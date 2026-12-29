@@ -5,6 +5,7 @@ import 'feed_constants.dart';
 import 'feed_item.dart';
 import 'feed_service.dart';
 import 'feed_store.dart';
+import 'feed_text.dart';
 import 'widgets/bag_weight.dart';
 import 'widgets/date_row.dart';
 import 'widgets/field_switch.dart';
@@ -33,6 +34,7 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   DateTime _date = DateTime.now();
   bool _dateTouched = false;
   bool _fromField = false;
+  double _shownKg = 1; // the bag weight in the box when the page was opened
   bool _dailyTouched = false;
   String? _nameError;
   String? _dailyError;
@@ -52,8 +54,9 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     _kind = it.kind;
     _other = it.kind.isEmpty;
     _unit = it.unit;
-    _unitKg.text = fmtNum(it.kgPerUnit);
-    _stock.text = fmtNum(it.stockNow(DateTime.now()));
+    _unitKg.text = fmtNum(bagKgOf(it));
+    _shownKg = _kgPerUnit;
+    _stock.text = fmtNum(it.stockNow(DateTime.now()) * it.kgPerUnit / _shownKg);
     _date = FeedStore.instance.addedOn(it) ?? DateTime.now();
     _fromField = it.fromField;
     _dailyKg.text = it.dailyUse > 0 ? fmtNum(it.dailyKg) : '';
@@ -106,7 +109,9 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
       showNote(ScaffoldMessenger.of(context), problem, bad: true);
       return;
     }
-    final unitChanged = _editing && (_unit != widget.item!.unit || _kgPerUnit != widget.item!.kgPerUnit);
+    final unitChanged = _editing && (_unit != widget.item!.unit || _kgPerUnit != _shownKg);
+    // Unit untouched: the stock stays in the weight it was kept in.
+    final keepKg = _editing && !unitChanged ? widget.item!.kgPerUnit : _kgPerUnit;
     final written = !_editing || _stockTouched || unitChanged;
     if (written && !_field && kg > 0) {
       final days = (parseNum(_stock.text) * _kgPerUnit / kg).floor();
@@ -120,10 +125,11 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
         name: name,
         unit: _unit,
         kind: _kind,
-        kgPerUnit: _kgPerUnit,
-        dailyUse: kg / _kgPerUnit,
+        kgPerUnit: keepKg,
+        bagKg: _kgPerUnit,
+        dailyUse: kg / keepKg,
         // Untouched: the exact stock of today, so a new daily amount starts today.
-        stock: _field ? 0 : (written ? parseNum(_stock.text) : widget.item!.stockNow(DateTime.now())),
+        stock: _field ? 0 : (written ? parseNum(_stock.text) * _kgPerUnit / keepKg : widget.item!.stockNow(DateTime.now())),
         fromField: _field,
         addedOn: !_field && (!_editing || _stockTouched || _dateTouched) ? _date : null,
       ),
@@ -180,7 +186,7 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
             _dailyTouched = true;
             _dailyError = null;
           }),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           decoration: InputDecoration(
               suffixText: S.t('kg'),
               helperText: S.t(_other ? 'daily_own' : 'daily_hint'),
@@ -207,7 +213,7 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
             _stockTouched = true;
             if (!_dateTouched) _date = DateTime.now();
           }),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           decoration: InputDecoration(suffixText: unit),
         ),
         if (hasOwnWeight(_unit)) ...[

@@ -57,24 +57,25 @@ class _FeedCard extends StatelessWidget {
     final now = DateTime.now();
     final days = f.daysLeft(now);
     final low = f.isLow(now);
+    final color = context.colors.forStock(low: low, days: days, fine: context.colors.primary);
     final added = FeedStore.instance.addedOn(f);
     return Panel(
       onTap: () => openScreen<void>(context, FeedDetailScreen(feedId: f.id)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Picture(f.kind, size: 72),
+          Picture(f.kind, size: 56),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(f.name, style: Theme.of(context).textTheme.titleMedium),
-              Text(f.fromField ? S.t('from_field') : '${S.t('in_stock')}: ${fmtStock(f, now)}',
+              Text(f.fromField ? S.t('from_field') : S.line('${S.t('in_stock')}: ${fmtStock(f, now)}'),
                   style: Theme.of(context).textTheme.bodySmall),
               if (added != null && !f.fromField)
                 Text(S.f('added_on', {'d': fmtDay(added)}), style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
           const SizedBox(width: 8),
-          if (low) Icon(Icons.warning_amber_rounded, color: context.colors.risk),
+          if (low) Icon(Icons.warning_amber_rounded, color: color),
         ]),
         const SizedBox(height: 10),
         Text(
@@ -82,9 +83,9 @@ class _FeedCard extends StatelessWidget {
                 ? fmtLeft(days)
                 : (f.fromField && f.dailyUse > 0 ? S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}) : S.t('no_daily')),
             style: TextStyle(
-                fontSize: days == null ? 16 : 24,
+                fontSize: days == null ? 15 : 20,
                 fontWeight: FontWeight.w800,
-                color: low ? context.colors.risk : context.colors.primary)),
+                color: color)),
         if (days != null)
           Text(S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}), style: Theme.of(context).textTheme.bodySmall),
         if (f.canBeField) FieldLine(f),

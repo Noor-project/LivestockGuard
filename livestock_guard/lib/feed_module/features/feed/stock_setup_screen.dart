@@ -109,7 +109,7 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
     final f = _item(l);
     final days = f.daysLeft(now) ?? 0;
     final low = f.isLow(now);
-    final color = low ? context.colors.risk : context.colors.good;
+    final color = context.colors.forStock(low: low, days: days, fine: context.colors.good);
     final have = parseNum(l.stock.text);
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -131,7 +131,7 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
             controller: l.stock,
             keyboardType: kNumberKeyboard,
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             decoration: InputDecoration(labelText: S.t('q_have'), hintText: '0', suffixText: S.t(l.unit)),
           ),
           if (hasOwnWeight(l.unit)) ...[
@@ -139,8 +139,8 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
             BagWeight(unit: l.unit, kg: l.kgPerUnit, onChanged: (v) => setState(() => l.kgPerUnit = v)),
             if (have > 0 && l.kgPerUnit > 0) ...[
               const SizedBox(height: 10),
-              Text('${fmtQty(have, l.unit)} × ${fmtNum(l.kgPerUnit)} ${S.t('kg')} = ${fmtKg(have * l.kgPerUnit)}',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(S.line('${fmtQty(have, l.unit)} × ${fmtKg(l.kgPerUnit)} = ${fmtKg(have * l.kgPerUnit)}'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ],
           ],
           const SizedBox(height: 10),
@@ -149,7 +149,7 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(days <= 0 ? S.t('must_buy') : S.f('after_days', {'d': days}),
-                  style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+                  style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800)),
             ),
           ]),
         ],

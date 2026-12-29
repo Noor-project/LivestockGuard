@@ -72,7 +72,7 @@ class HerdTab extends StatelessWidget {
             if (store.dailyKg <= 0)
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(58),
+                  minimumSize: const Size.fromHeight(52),
                 ),
                 onPressed: () =>
                     openScreen<bool>(context, const StockSetupScreen()),
@@ -100,7 +100,7 @@ class HerdTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              Picture(type, size: 72),
+              Picture(type, size: 56),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -126,7 +126,7 @@ class HerdTab extends StatelessWidget {
               Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: context.colors.primary,
                 ),
@@ -239,7 +239,7 @@ class _MilkPageState extends State<_MilkPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('${S.t(widget.type)}: ${widget.count}')),
+    appBar: AppBar(title: Text(S.line('${S.t(widget.type)}: ${widget.count}'))),
     body: PageBody(
       children: [
         Text(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
-import 'feed_constants.dart';
 import 'feed_form_screen.dart';
 import 'feed_item.dart';
 import 'feed_service.dart';
@@ -61,13 +60,13 @@ class FeedDetailScreen extends StatelessWidget {
                       f.fromField ? S.t('from_field') : (days == null ? S.t('no_daily') : fmtLeft(days)),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontSize: 32,
+                          fontSize: 24,
                           fontWeight: FontWeight.w800,
-                          color: f.isLow(now) ? context.colors.risk : context.colors.primary)),
+                          color: context.colors.forStock(low: f.isLow(now), days: days, fine: context.colors.primary))),
                   Text(f.fromField ? S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}) : buyAdvice(f),
                       textAlign: TextAlign.center),
                   if (hasOwnWeight(f.unit))
-                    Text('1 ${S.t(f.unit)} = ${fmtNum(f.kgPerUnit)} ${S.t('kg')}',
+                    Text(S.line('1 ${S.t(f.unit)} = ${fmtKg(bagKgOf(f))}'),
                         textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                   if (!f.fromField) ...[
                     const SizedBox(height: 16),
@@ -89,10 +88,10 @@ class FeedDetailScreen extends StatelessWidget {
                         color: e.isPurchase ? context.colors.good : context.colors.primary,
                         background: e.isPurchase ? context.colors.goodTint : context.colors.mist),
                     title: Text(
-                        '${S.t(e.isPurchase ? 'bought_word' : 'given_word')}: '
-                        '${e.isPurchase ? fmtBought(e, f) : fmtQty(e.quantity * f.kgPerUnit, 'kg')}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    subtitle: Text('${fmtDate(e.date)}${e.cost > 0 ? '  •  ${fmtMoney(e.cost)}' : ''}'),
+                        S.line('${S.t(e.isPurchase ? 'bought_word' : 'given_word')}: '
+                            '${e.isPurchase ? fmtBought(e, f) : fmtQty(e.quantity * f.kgPerUnit, 'kg')}'),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    subtitle: Text(S.line('${fmtDate(e.date)}${e.cost > 0 ? '  •  ${fmtMoney(e.cost)}' : ''}')),
                     trailing: IconButton(
                       tooltip: S.t('delete_word'),
                       icon: const Icon(Icons.undo),

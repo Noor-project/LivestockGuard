@@ -57,11 +57,15 @@ void main() {
 
   test('weight of bags is shown', () {
     S.lang.value = 'en';
-    expect(fmtStock(bags(8), now), '8 bag (400 kg)');
+    expect(fmtStock(bags(8), now), '8 bags (400 kg)');
     final e = FeedEntry(
         id: 'p', feedItemId: 'b', quantity: 4, date: now, isPurchase: true, boughtQty: 5, boughtKg: 40, boughtUnit: 'bag');
-    expect(fmtBought(e, bags(8)), '5 bag × 40 kg = 200 kg');
+    expect(fmtBought(e, bags(8)), '5 bags × 40 kg = 200 kg');
     expect(e.amountIn(bags(8)), 4);
+    // Kept as 12 bags of 50 kg, but the farmer bought bags of 25 kg.
+    final small = FeedItem(id: 'b', name: 'W', unit: 'bag', currentStock: 12, dailyUse: 1, kgPerUnit: 50, bagKg: 25, stockDate: now);
+    expect(fmtStock(small, now), '24 bags (600 kg)');
+    expect(fmtQty(1, 'bag'), '1 bag');
   });
 
   test('stock question once a week', () {

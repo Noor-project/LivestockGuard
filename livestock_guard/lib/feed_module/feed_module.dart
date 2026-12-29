@@ -220,7 +220,7 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
               alignment: Alignment.center,
               child: Text(S.t(key),
                   style: TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700, color: on ? context.colors.onChosenTab : context.colors.onHeader)),
+                      fontSize: 15, fontWeight: FontWeight.w700, color: on ? context.colors.onChosenTab : context.colors.onHeader)),
             ),
           ),
         ),
