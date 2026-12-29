@@ -6,12 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
-import '../l10n/app_localizations.dart';
-import '../l10n/farm_types.dart';
-import '../theme/app_colors.dart';
-import '../widgets/auth_layout.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/farm_types.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/auth_layout.dart';
+import '../dashboard/dashboard_logic.dart';
 
 class FarmSetupScreen extends StatefulWidget {
   const FarmSetupScreen({super.key});
@@ -22,8 +24,9 @@ class FarmSetupScreen extends StatefulWidget {
 
 class _FarmSetupScreenState extends State<FarmSetupScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _locationKey = GlobalKey<FormFieldState<String>>();
   final _farmName = TextEditingController();
-  final _location = TextEditingController();
+  final _location = TextEditingController(); // village or city NAME
   final _size = TextEditingController();
 
   String? _farmId; // null = the farmer has no farm yet
@@ -64,7 +67,12 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
       final data = doc.data();
       _farmId = doc.id;
       _farmName.text = (data['name'] as String?) ?? '';
-      _location.text = (data['location'] as String?) ?? '';
+
+      // Old farms saved numbers like "31.5449, 73.1322" here.
+      // Leave the box empty so the farmer types the village or city name.
+      final savedLocation = (data['location'] as String?) ?? '';
+      _location.text = looksLikeCoordinates(savedLocation) ? '' : savedLocation;
+
       final type = data['farmType'] as String?;
       _farmType = farmTypeCodes.contains(type) ? type : null;
       final size = data['size'] as num?;
@@ -153,6 +161,67 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
   }
 
   // ---- GPS
+  // Turns a GPS point into a place name, like "Madina Town, Faisalabad".
+  // It uses OpenStreetMap (free, no key). Returns null if no name is found
+  // (for example no internet), then the farmer types the name.
+  Future<String?> _placeName(double lat, double lng) async {
+    try {
+      final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+        'format': 'jsonv2',
+        'lat': lat.toString(),
+        'lon': lng.toString(),
+        'zoom': '14',
+        'addressdetails': '1',
+        'accept-language': 'en',
+      });
+
+      final res = await http
+          .get(
+            uri,
+            headers: kIsWeb ? null : {'User-Agent': 'LivestockGuard-FYP/1.0'},
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (res.statusCode != 200) return null;
+
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final address = data['address'] as Map<String, dynamic>?;
+      if (address == null) return null;
+
+      // First key that has a text value
+      String? pick(List<String> keys) {
+        for (final key in keys) {
+          final value = address[key];
+          if (value is String && value.isNotEmpty) return value;
+        }
+        return null;
+      }
+
+      final area = pick([
+        'suburb',
+        'neighbourhood',
+        'quarter',
+        'village',
+        'hamlet',
+      ]);
+      final city = pick([
+        'city',
+        'town',
+        'municipality',
+        'county',
+        'state_district',
+      ]);
+
+      final parts = <String>[?area, if (city != null && city != area) city];
+
+      return parts.isEmpty ? null : parts.join(', ');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // GPS saves the exact point and fills the place name by itself.
+  // The farmer can still change the name.
   Future<void> _useGps() async {
     setState(() => _locating = true);
     try {
@@ -177,13 +246,20 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
       _lat = pos.latitude;
       _lng = pos.longitude;
 
-      // Show the coordinates. The farmer can type a village name over them.
-      _location.text =
-          '${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)}';
-      _say((l) => l.gpsFound);
+      final name = await _placeName(pos.latitude, pos.longitude);
+
+      if (name != null) {
+        _location.text = name;
+        _locationKey.currentState?.validate(); // clears an old red message
+        _say((l) => l.locationGpsSaved);
+      } else {
+        // No name found: the farmer types it.
+        _say((l) => l.gpsFound);
+      }
     } catch (_) {
       _say((l) => l.gpsOff);
     } finally {
+      // Rebuild the screen so the "GPS location saved" note appears
       if (mounted) setState(() => _locating = false);
     }
   }
@@ -287,7 +363,8 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _farmType,
+              key: ValueKey(_farmType),
+              initialValue: _farmType,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: l.farmType,
@@ -304,15 +381,27 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
               validator: (v) => v == null ? l.selectFarmType : null,
             ),
             const SizedBox(height: 12),
+            // The farmer types a village or city NAME here (not numbers)
             TextFormField(
+              key: _locationKey,
               controller: _location,
               textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 labelText: l.locationField,
                 prefixIcon: const Icon(Icons.location_on_outlined),
+                // Shows after the GPS button worked
+                helperText: (_lat != null && _lng != null)
+                    ? l.locationGpsSaved
+                    : null,
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? l.enterLocation : null,
+              validator: (v) {
+                final t = (v ?? '').trim();
+                if (t.isEmpty || looksLikeCoordinates(t)) {
+                  return l.enterLocation;
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

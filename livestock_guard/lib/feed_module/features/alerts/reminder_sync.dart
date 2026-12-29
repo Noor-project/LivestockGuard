@@ -6,7 +6,24 @@ class ReminderRow {
   final String title;
   final DateTime? dueDate;
   final bool active;
-  const ReminderRow({required this.title, required this.dueDate, required this.active});
+  final bool isFeed;
+  final String sourceId; // the feed or the vaccination it is about
+  final DateTime? doneAt;
+  const ReminderRow({
+    required this.title,
+    required this.dueDate,
+    required this.active,
+    this.isFeed = true,
+    this.sourceId = '',
+    this.doneAt,
+  });
+}
+
+/// What is done, the newest first.
+List<ReminderRow> doneRows(Iterable<ReminderRow> all, {int most = 20}) {
+  final rows = all.where((r) => !r.active).toList()
+    ..sort((a, b) => (b.doneAt ?? b.dueDate ?? DateTime(2000)).compareTo(a.doneAt ?? a.dueDate ?? DateTime(2000)));
+  return rows.take(most).toList();
 }
 
 /// One reminder per feed and per vaccination, so it is never saved twice.

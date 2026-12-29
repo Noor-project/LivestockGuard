@@ -402,5 +402,16 @@
   },
   "ecWrongPassword": "Wrong password.",
   "ecInUse": "This email is already used by another account.",
-  "ecInvalid": "Enter a valid email address."
-}
+  "ecInvalid": "Enter a valid email address.",
+  "gsTitle": "Getting started",
+  "gsSubtitle": "Finish these steps to set up your farm",
+  "gsFarm": "Add your farm",
+  "gsAnimal": "Add your first animal",
+  "gsFeed": "Add your feed",
+  "gsVaccine": "Record a vaccination",
+  "lgTitle": "Log out?",
+  "lgBody": "You will need to log in again.",
+  "dashOffline": "Could not load your farm. Check your internet and try again.",
+  "dashRetry": "Retry",
+  "locationGpsSaved": "GPS location saved"
+  }

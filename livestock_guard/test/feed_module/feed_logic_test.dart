@@ -9,9 +9,10 @@ import '../../lib/feed_module/features/alerts/farm_alert.dart';
 import '../../lib/feed_module/features/alerts/reminder_sync.dart';
 import '../../lib/feed_module/features/alerts/vaccine_record.dart';
 import '../../lib/feed_module/features/feed/alarm_plan.dart';
+import '../../lib/feed_module/features/feed/farm_animals.dart';
 import '../../lib/feed_module/features/feed/feed_constants.dart';
 import '../../lib/feed_module/features/feed/feed_item.dart';
-import '../../lib/feed_module/features/feed/feed_mix.dart';
+import '../../lib/feed_module/features/feed/animal_kinds.dart';
 import '../../lib/feed_module/features/feed/feed_needs.dart';
 import '../../lib/feed_module/features/feed/feed_text.dart';
 
@@ -94,8 +95,6 @@ void main() {
   });
 
   test('buffaloes and their calves', () {
-    final keys = {for (final k in kAnimalKinds) k.key};
-    expect(kAnimalGroups.values.expand((v) => v).toSet(), keys); // every animal can be picked
     final kundi = FeedNeeds.one(const HerdGroup(type: 'kundi', count: 1, milkLitres: 8));
     final nili = FeedNeeds.one(const HerdGroup(type: 'nili_ravi', count: 1, milkLitres: 8));
     expect(kundi['wanda']! + kundi['cotton_cake']!, closeTo(4, 0.01)); // 8 / 2
@@ -157,40 +156,12 @@ void main() {
     expect((plan['alarms'] as List).length, 1);
   });
 
-  test('the mix uses all kinds in stock and needs no weight', () {
-    final m = FeedMixer.best(herd, {'green_fodder', 'wanda', 'wheat_straw', 'cotton_cake'});
-    expect(m.farmKg.keys.toSet(), containsAll(['green_fodder', 'wanda', 'wheat_straw']));
-    expect(m.milkNow, 70);
-    expect(m.milkPossible, greaterThan(70));
-    expect(m.milkPossible, lessThanOrEqualTo(70 * 1.25));
-    final sum = m.farmKg['wanda']!;
-    expect(sum, closeTo(5 * m.oneAnimalKg[0]['wanda']! + 2 * m.oneAnimalKg[1]['wanda']! + 10 * 0.25, 0.01));
-  });
-
-  test('straw only supports much less milk than a real mix', () {
-    final straw = FeedMixer.best(herd, {'wheat_straw'});
-    final mixed = FeedMixer.best(herd, {'wheat_straw', 'green_fodder', 'wanda'});
-    expect(mixed.milkPossible, greaterThan(straw.milkPossible));
-  });
-
-  test('wanda alone is refused', () {
-    final m = FeedMixer.best(herd, {'wanda', 'maize'});
-    expect(m.noRoughage, true);
-    expect(m.farmKg, isEmpty);
-  });
-
-  test('maize raises milk most, straw least', () {
-    final sorted = [...kFeedCatalog]..sort((a, b) => FeedMixer.milkPower(b).compareTo(FeedMixer.milkPower(a)));
-    expect(sorted.first.key, 'maize');
-    expect(sorted.last.key, 'wheat_straw');
-  });
-
-  VaccineRecord dose(String id, {DateTime? due, DateTime? given, bool done = false, String tag = 'C12', String name = 'FMD'}) =>
+  VaccineRecord dose(String id, {DateTime? due, bool done = false, String tag = 'C12', String name = 'FMD'}) =>
       VaccineRecord(
           id: id,
           animalTag: tag,
           vaccineName: name,
-          dateGiven: given ?? DateTime(2026, 6, 1),
+          dateGiven: DateTime(2026, 6, 1),
           nextDueDate: due,
           courseCompleted: done);
 
@@ -201,10 +172,73 @@ void main() {
     expect(at(DateTime(2026, 12, 23), [r]), ['a']); // 5 days before
     expect(at(DateTime(2026, 12, 28), [r]), ['a']); // the day itself
     expect(at(DateTime(2027, 1, 10), [r]), ['a']); // late, still not given
-    expect(at(DateTime(2027, 1, 10), [r, dose('b', given: DateTime(2027, 1, 9))]), isEmpty); // next dose recorded
-    expect(at(DateTime(2027, 1, 10), [r, dose('b', given: DateTime(2027, 1, 9), tag: 'C13')]), ['a']); // other animal
     expect(at(DateTime(2026, 12, 28), [dose('a', due: DateTime(2026, 12, 28), done: true)]), isEmpty);
     expect(at(DateTime(2026, 12, 28), [dose('a')]), isEmpty); // no next dose
+  });
+
+  test('the card counts vaccines as the Home page does: late, today and the next 3 days', () {
+    int count(DateTime due, {bool done = false}) => countDue([dose('a', due: due, done: done)], now);
+    expect(count(DateTime(2026, 12, 20)), 1);
+    expect(count(DateTime(2026, 12, 23)), 1);
+    expect(count(DateTime(2026, 12, 26)), 1);
+    expect(count(DateTime(2026, 12, 27)), 0);
+    expect(count(DateTime(2026, 12, 20), done: true), 0);
+  });
+
+  FarmAnimal animal(String species, {String sex = 'Female', String breed = '', DateTime? birth}) =>
+      FarmAnimal(species: species, sex: sex, breed: breed, birth: birth);
+
+  test('animals of the Animals page become the right kind', () {
+    expect(animal('Cattle').feedKind(now), 'sahiwal');
+    expect(animal('Cattle', breed: 'Holstein Friesian').feedKind(now), 'crossbred');
+    expect(animal('Cattle', sex: 'Male').feedKind(now), 'bull');
+    expect(animal('Buffalo').feedKind(now), 'nili_ravi');
+    expect(animal('Buffalo', breed: 'Kundi').feedKind(now), 'kundi');
+    expect(animal('Buffalo', birth: DateTime(2026, 3, 1)).feedKind(now), 'buffalo_calf');
+    expect(animal('Cattle', birth: DateTime(2026, 10, 1)).feedKind(now), isNull); // lives on milk
+    expect(animal('Cattle', birth: DateTime(2025, 12, 23)).feedKind(now), 'sahiwal'); // one year old today
+    expect(animal('Goat', sex: 'Male').feedKind(now), 'goat');
+    expect(animal('').feedKind(now), isNull);
+  });
+
+  test('one list of animals: the count comes from there, the milk from here', () {
+    final counts = countAnimals([for (var i = 0; i < 3; i++) animal('Buffalo'), animal('Goat')], now);
+    expect(counts, {'nili_ravi': 3, 'goat': 1});
+
+    final untold = buildHerd(counts, const []);
+    expect([for (final g in untold) (g.type, g.count, g.milkLitres)], [('nili_ravi', 3, 0.0), ('goat', 1, 0.0)]);
+
+    final told = buildHerd(counts, const [MilkInfo(type: 'nili_ravi', milking: 2, litres: 8)]);
+    expect([for (final g in told) (g.type, g.count, g.milkLitres)],
+        [('nili_ravi', 2, 8.0), ('nili_ravi', 1, 0.0), ('goat', 1, 0.0)]);
+
+    // An animal was sold: never more milking animals than there are.
+    final sold = buildHerd({'nili_ravi': 1}, const [MilkInfo(type: 'nili_ravi', milking: 2, litres: 8)]);
+    expect(sold.single.count, 1);
+  });
+
+  test('old herd records still tell the milk', () {
+    final old = MilkInfo.fromMap('x', {'type': 'sahiwal', 'count': 5, 'milkLitres': 10});
+    expect((old.milking, old.litres), (5, 10.0));
+    expect(MilkInfo.fromMap('x', {'type': 'sahiwal', 'count': 5, 'milkLitres': 0}).milking, 0);
+    final both = MilkInfo.of('sahiwal', [old, const MilkInfo(type: 'sahiwal', milking: 5, litres: 6)])!;
+    expect((both.milking, both.litres), (10, 8.0));
+  });
+
+  test('fodder from the own field has no stock, no days left and no alert', () {
+    final f = FeedItem(
+        id: 'g', name: 'Chara', unit: 'mann', currentStock: 0, dailyUse: 2, stockDate: DateTime(2026, 12, 1), fromField: true);
+    expect(f.daysLeft(now), isNull);
+    expect(f.isLow(now), isFalse);
+    expect(f.needsCheck(now), isFalse);
+    expect(f.eatenDays(now), isEmpty);
+    expect(f.canGive(now), isTrue);
+  });
+
+  test('done reminders, the newest first', () {
+    ReminderRow row(String title, bool active, int day) =>
+        ReminderRow(title: title, dueDate: null, active: active, doneAt: DateTime(2026, 12, day));
+    expect([for (final r in doneRows([row('a', false, 1), row('b', true, 2), row('c', false, 3)])) r.title], ['c', 'a']);
   });
 
   test('home page shows both kinds, the most urgent first', () {

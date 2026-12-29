@@ -36,6 +36,9 @@ String fmtDate(DateTime d) {
   return DateFormat('d MMM yyyy').format(d);
 }
 
+/// "28 Dec 2026", also for today.
+String fmtDay(DateTime d) => DateFormat('d MMM yyyy').format(d);
+
 /// "1,210 kg left. Buy 2,420 kg to last 15 days."
 String buyAdvice(FeedItem f) {
   final now = DateTime.now();

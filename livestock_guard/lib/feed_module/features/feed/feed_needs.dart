@@ -1,6 +1,6 @@
 import 'feed_constants.dart';
 import 'feed_item.dart';
-import 'feed_mix.dart';
+import 'animal_kinds.dart';
 
 /// "I have this animal, it gives this much milk: what does it need?"
 /// Works from the animals alone, before any stock is typed in.

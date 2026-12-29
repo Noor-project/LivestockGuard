@@ -31,7 +31,7 @@ class NeedList extends StatelessWidget {
                   style: TextStyle(
                       fontSize: (kg[k] ?? 0) > 0 ? 20 : 15,
                       fontWeight: FontWeight.w800,
-                      color: (kg[k] ?? 0) > 0 ? AppColors.primary : AppColors.muted)),
+                      color: (kg[k] ?? 0) > 0 ? context.colors.primary : context.colors.muted)),
             ]),
           ),
       ]);

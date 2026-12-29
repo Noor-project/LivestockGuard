@@ -914,4 +914,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ecInvalid => 'Enter a valid email address.';
+
+  @override
+  String get gsTitle => 'Getting started';
+
+  @override
+  String get gsSubtitle => 'Finish these steps to set up your farm';
+
+  @override
+  String get gsFarm => 'Add your farm';
+
+  @override
+  String get gsAnimal => 'Add your first animal';
+
+  @override
+  String get gsFeed => 'Add your feed';
+
+  @override
+  String get gsVaccine => 'Record a vaccination';
+
+  @override
+  String get lgTitle => 'Log out?';
+
+  @override
+  String get lgBody => 'You will need to log in again.';
+
+  @override
+  String get dashOffline =>
+      'Could not load your farm. Check your internet and try again.';
+
+  @override
+  String get dashRetry => 'Retry';
+
+  @override
+  String get locationGpsSaved => 'GPS location saved';
 }

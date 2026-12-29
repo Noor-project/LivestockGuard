@@ -9,7 +9,7 @@ import 'strings.dart';
 const kNumberKeyboard = TextInputType.numberWithOptions(decimal: true);
 
 /// Language, text direction and theme of the feed module. With this around
-/// every page it looks the same inside any app, whatever that app has set.
+/// every page it has its own text sizes, in the light or dark colours of the app.
 class FeedScope extends StatelessWidget {
   final WidgetBuilder builder;
   const FeedScope({super.key, required this.builder});
@@ -18,7 +18,7 @@ class FeedScope extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([S.lang, Prefs.mann]),
         builder: (context, _) => Theme(
-          data: feedTheme,
+          data: feedThemeOf(context),
           child: Directionality(
             textDirection: S.lang.value == 'ur' ? TextDirection.rtl : TextDirection.ltr,
             // The key draws everything again when the language changes.
@@ -44,7 +44,7 @@ Future<T?> openSheet<T>(BuildContext context, Widget child) => showModalBottomSh
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: AppColors.ivory,
+      backgroundColor: context.colors.page,
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (_) => FeedScope(builder: (_) => child),
     );
@@ -73,8 +73,8 @@ Future<bool> runSave(BuildContext context, Future<bool> Function() job, {String?
         context: context,
         builder: (_) => FeedScope(
             builder: (c) => AlertDialog(
-          backgroundColor: AppColors.ivory,
-          icon: const Icon(Icons.cloud_off, color: AppColors.riskText, size: 40),
+          backgroundColor: c.colors.page,
+          icon: Icon(Icons.cloud_off, color: c.colors.risk, size: 40),
           content: Text(S.t(e.toString().contains('permission-denied') ? 'blocked' : 'error')),
           actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(S.t('ok')))],
         )),
@@ -89,7 +89,7 @@ Future<bool> confirm(BuildContext context, {required String title, String? text,
     context: context,
     builder: (_) => FeedScope(
         builder: (c) => AlertDialog(
-      backgroundColor: AppColors.ivory,
+      backgroundColor: c.colors.page,
       title: Text(title),
       content: body ?? (text == null ? null : Text(text)),
       actions: [
@@ -97,7 +97,7 @@ Future<bool> confirm(BuildContext context, {required String title, String? text,
         FilledButton(
           style: FilledButton.styleFrom(
             minimumSize: const Size(96, 48),
-            backgroundColor: danger ? AppColors.riskText : AppColors.primary,
+            backgroundColor: danger ? c.colors.risk : c.colors.primary,
           ),
           onPressed: () => Navigator.pop(c, true),
           child: Text(yes ?? S.t('ok')),
@@ -134,28 +134,29 @@ class SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.only(top: 24, bottom: 10),
         child: Row(children: [
           Expanded(child: Text(text, style: Theme.of(context).textTheme.titleLarge)),
-          if (trailing != null) trailing!,
+          ?trailing,
         ]),
       );
 }
 
 class SoftIcon extends StatelessWidget {
   final IconData icon;
-  final Color color;
-  final Color background;
+  final Color? color;
+  final Color? background;
   final double size;
-  const SoftIcon(this.icon, {super.key, this.color = AppColors.primary, this.background = AppColors.mist, this.size = 44});
+  const SoftIcon(this.icon, {super.key, this.color, this.background, this.size = 44});
 
   @override
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(size * 0.3)),
-        child: Icon(icon, color: color, size: size * 0.55),
+        decoration: BoxDecoration(
+            color: background ?? context.colors.mist, borderRadius: BorderRadius.circular(size * 0.3)),
+        child: Icon(icon, color: color ?? context.colors.primary, size: size * 0.55),
       );
 }
 
-/// White card with padding, optionally tappable.
+/// Card with padding, optionally tappable.
 class Panel extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -178,22 +179,27 @@ class Panel extends StatelessWidget {
 class NoteBox extends StatelessWidget {
   final String text;
   final IconData icon;
-  final Color color;
-  final Color background;
+  final Color? color;
+  final Color? background;
   final bool strong;
-  const NoteBox(this.text, {super.key, this.icon = Icons.info_outline, this.color = AppColors.primaryDark, this.background = AppColors.mist, this.strong = false});
+  const NoteBox(this.text,
+      {super.key, this.icon = Icons.info_outline, this.color, this.background, this.strong = false});
 
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(
+            color: background ?? context.colors.mist, borderRadius: BorderRadius.circular(14)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: color, size: 24),
+          Icon(icon, color: color ?? context.colors.onMist, size: 24),
           const SizedBox(width: 10),
           Expanded(
             child: Text(text,
-                style: TextStyle(color: color, fontSize: strong ? 19 : 15, fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
+                style: TextStyle(
+                    color: color ?? context.colors.onMist,
+                    fontSize: strong ? 19 : 15,
+                    fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
           ),
         ]),
       );
@@ -227,13 +233,13 @@ class StepperRow extends StatelessWidget {
   final VoidCallback? onMore;
   const StepperRow({super.key, required this.text, required this.onLess, required this.onMore});
 
-  Widget _button(IconData icon, VoidCallback? onTap) => IconButton.filled(
+  Widget _button(BuildContext context, IconData icon, VoidCallback? onTap) => IconButton.filled(
         iconSize: 28,
         style: IconButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.border,
-          disabledForegroundColor: Colors.white,
+          backgroundColor: context.colors.primary,
+          foregroundColor: context.colors.onPrimary,
+          disabledBackgroundColor: context.colors.mist,
+          disabledForegroundColor: context.colors.muted,
           minimumSize: const Size(52, 52),
         ),
         onPressed: onTap,
@@ -242,27 +248,30 @@ class StepperRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        _button(Icons.remove, onLess),
+        _button(context, Icons.remove, onLess),
         Expanded(
           child: Text(text,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: context.colors.primary)),
         ),
-        _button(Icons.add, onMore),
+        _button(context, Icons.add, onMore),
       ]);
 }
 
 /// Simple coloured bar, 0 to 1.
 class BarLine extends StatelessWidget {
   final double value;
-  final Color color;
-  const BarLine(this.value, {super.key, this.color = AppColors.primary});
+  final Color? color;
+  const BarLine(this.value, {super.key, this.color});
 
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: LinearProgressIndicator(
-            value: value.clamp(0.0, 1.0).toDouble(), minHeight: 12, color: color, backgroundColor: AppColors.mist),
+            value: value.clamp(0.0, 1.0).toDouble(),
+            minHeight: 12,
+            color: color ?? context.colors.primary,
+            backgroundColor: context.colors.mist),
       );
 }
 
@@ -276,51 +285,15 @@ class PickChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChoiceChip(
-        avatar: icon == null ? null : Icon(icon, size: 20, color: selected ? Colors.white : AppColors.primary),
+        avatar: icon == null ? null : Icon(icon, size: 20, color: selected ? context.colors.onPrimary : context.colors.primary),
         label: Text(label,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.charcoal)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: selected ? context.colors.onPrimary : context.colors.text)),
         selected: selected,
         showCheckmark: false,
-        backgroundColor: Colors.white,
-        selectedColor: AppColors.primary,
+        backgroundColor: context.colors.card,
+        selectedColor: context.colors.primary,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         onSelected: (_) => onTap(),
-      );
-}
-
-/// اردو | English, always in sight on the coloured header.
-class LanguageSwitch extends StatelessWidget {
-  const LanguageSwitch({super.key});
-
-  Widget _side(String code, String label) {
-    final on = S.lang.value == code;
-    return Material(
-      color: on ? Colors.white : Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: on ? null : () => S.setLang(code),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 60),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(label,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: on ? AppColors.primary : Colors.white)),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.mist, width: 1.5)),
-        child: IntrinsicWidth(
-          child: Row(children: [
-            Expanded(child: _side('ur', 'اردو')),
-            Expanded(child: _side('en', 'English')),
-          ]),
-        ),
       );
 }
 
@@ -337,7 +310,10 @@ class SaveButton extends StatelessWidget {
         child: FilledButton(
           onPressed: saving ? null : onPressed,
           child: saving
-              ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+              ? SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.onPrimary))
               : Text(label ?? S.t('save')),
         ),
       );

@@ -16,20 +16,20 @@ class PictureGrid extends StatelessWidget {
         final gap = columns > 3 ? 8.0 : 10.0;
         final width = (box.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(spacing: gap, runSpacing: gap, children: [
-          for (final k in kinds) SizedBox(width: width.floorToDouble(), child: _tile(k, width)),
+          for (final k in kinds) SizedBox(width: width.floorToDouble(), child: _tile(context, k, width)),
         ]);
       });
 
-  Widget _tile(String kind, double width) {
+  Widget _tile(BuildContext context, String kind, double width) {
     final on = kind == selected;
     return Semantics(
       button: true,
       selected: on,
       child: Material(
-        color: on ? AppColors.primary : Colors.white,
+        color: on ? context.colors.primary : context.colors.card,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: on ? AppColors.primary : AppColors.border, width: 2)),
+            side: BorderSide(color: on ? context.colors.primary : context.colors.border, width: 2)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => onPick(kind),
@@ -41,7 +41,7 @@ class PictureGrid extends StatelessWidget {
               Text(S.t(kind),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      fontSize: columns > 3 ? 13 : 14, height: 1.3, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.charcoal)),
+                      fontSize: columns > 3 ? 13 : 14, height: 1.3, fontWeight: FontWeight.w700, color: on ? context.colors.onPrimary : context.colors.text)),
             ]),
           ),
         ),

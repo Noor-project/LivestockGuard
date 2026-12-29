@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
-import '../theme/app_colors.dart';
-import '../widgets/app_fields.dart';
-import '../widgets/auth_layout.dart';
-import '../widgets/error_box.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/app_fields.dart';
+import '../../widgets/auth_layout.dart';
+import '../../widgets/error_box.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});

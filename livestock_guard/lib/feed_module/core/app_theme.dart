@@ -5,49 +5,55 @@ import 'app_colors.dart';
 /// so the browser does not have to download them first.
 const List<String> kFeedFont = ['FeedUrdu'];
 
-/// Working out the colours takes time, so it is done only once.
-final ThemeData feedTheme = _buildTheme();
+ColorScheme? _lastScheme;
+ThemeData? _lastTheme;
 
-ThemeData _buildTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    primary: AppColors.primary,
-    onPrimary: Colors.white,
-    surface: Colors.white,
-    onSurface: AppColors.charcoal,
-    error: AppColors.riskText,
-  );
+/// Text sizes and buttons of the feed screens in the colours of the app.
+/// It is built once, and again only when the app changes to light or dark.
+ThemeData feedThemeOf(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  if (_lastTheme == null || _lastScheme != scheme) {
+    _lastScheme = scheme;
+    _lastTheme = _buildTheme(scheme);
+  }
+  return _lastTheme!;
+}
+
+ThemeData _buildTheme(ColorScheme scheme) {
+  final c = FeedColors(scheme);
   final radius = BorderRadius.circular(14);
+  OutlineInputBorder line(Color color, [double width = 1]) =>
+      OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: color, width: width));
   return ThemeData(
     useMaterial3: true,
     fontFamilyFallback: kFeedFont,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.ivory,
-    textTheme: const TextTheme(
-      headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.charcoal),
-      titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.charcoal),
-      titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.charcoal),
-      bodyLarge: TextStyle(fontSize: 17, color: AppColors.charcoal),
-      bodyMedium: TextStyle(fontSize: 16, color: AppColors.charcoal),
-      bodySmall: TextStyle(fontSize: 14, color: AppColors.muted),
+    scaffoldBackgroundColor: c.page,
+    textTheme: TextTheme(
+      headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: c.text),
+      titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.text),
+      titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.text),
+      bodyLarge: TextStyle(fontSize: 17, color: c.text),
+      bodyMedium: TextStyle(fontSize: 16, color: c.text),
+      bodySmall: TextStyle(fontSize: 14, color: c.muted),
     ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.header,
+      foregroundColor: c.onHeader,
       elevation: 0,
-      titleTextStyle: TextStyle(
-          fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white, fontFamilyFallback: kFeedFont),
+      titleTextStyle:
+          TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.onHeader, fontFamilyFallback: kFeedFont),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: c.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: radius, side: const BorderSide(color: AppColors.border)),
+      shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.border)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: c.primary,
+        foregroundColor: c.onPrimary,
         minimumSize: const Size(64, 52),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, fontFamilyFallback: kFeedFont),
         shape: RoundedRectangleBorder(borderRadius: radius),
@@ -55,31 +61,20 @@ ThemeData _buildTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: c.primary,
         minimumSize: const Size(64, 52),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, fontFamilyFallback: kFeedFont),
-        side: const BorderSide(color: AppColors.primary, width: 1.5),
+        side: BorderSide(color: c.primary, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
-      labelStyle: const TextStyle(fontSize: 16, color: AppColors.muted),
-      border: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.border)),
-      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.border)),
-      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.primary, width: 2)),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
-      indicatorColor: AppColors.primary,
-      height: 76,
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? Colors.white : AppColors.muted)),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.muted)),
+      fillColor: c.card,
+      labelStyle: TextStyle(fontSize: 16, color: c.muted),
+      border: line(c.border),
+      enabledBorder: line(c.border),
+      focusedBorder: line(c.primary, 2),
     ),
   );
 }

@@ -3,9 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../l10n/app_localizations.dart';
-import '../theme/app_colors.dart';
-import '../widgets/auth_layout.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/auth_layout.dart';
 
 // Keeps only the 10 digits after +92 (same rule as the register form)
 class _PhoneFormatter extends TextInputFormatter {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/ui.dart';
 import '../feed_constants.dart';
-import '../feed_mix.dart';
+import '../animal_kinds.dart';
 
 /// Photo of a feed or an animal; an icon for the farmer's own feed.
 class Picture extends StatelessWidget {
