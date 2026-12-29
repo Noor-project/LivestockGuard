@@ -41,7 +41,6 @@ class AnimalStore {
   static CollectionReference<Map<String, dynamic>> get _animalsCollection =>
       _db.collection('animals');
 
-  // Compare tags without regard to case or surrounding spaces.
   static String _normalizeTag(String tag) => tag.trim().toUpperCase();
 
   static DateTime? _parseDate(String? value) {
@@ -75,8 +74,6 @@ class AnimalStore {
     return '$day/$month/${date.year}';
   }
 
-  // Safely reads weight from Firestore.
-  // Returns null for older records that have no weight.
   static double? _parseWeight(dynamic value) {
     if (value is num) {
       final weight = value.toDouble();
@@ -94,7 +91,7 @@ class AnimalStore {
     return null;
   }
 
-  /// Returns true if this tag already exists on the current farm.
+  /// Checks whether a tag is already used on the current farm.
   static Future<bool> isTagTaken(String tag) async {
     final farmId = await FarmService.currentFarmId();
 
@@ -118,7 +115,7 @@ class AnimalStore {
     });
   }
 
-  /// Saves an animal, including its optional weight and photo.
+  /// Adds a new animal to Firestore.
   static Future<void> addAnimal(AnimalRecord animal) async {
     final farmId = await FarmService.currentFarmId();
 
@@ -141,7 +138,6 @@ class AnimalStore {
       throw Exception('Animal weight must be greater than zero.');
     }
 
-    // Enforce unique tags on this farm, ignoring case and spaces.
     final existingSnapshot = await _animalsCollection
         .where('farmId', isEqualTo: farmId)
         .get();
@@ -165,11 +161,11 @@ class AnimalStore {
 
     final document = await _animalsCollection.add({
       'farmId': farmId,
-      'name': animal.name,
+      'name': animal.name.trim(),
       'tag': normalizedTag,
       'species': animal.species,
       'sex': animal.sex,
-      'breed': animal.breed,
+      'breed': animal.breed.trim(),
       'dateOfBirth': date == null ? null : Timestamp.fromDate(date),
       'weightKg': weight,
       'imageUrl': imageUrl,
@@ -177,11 +173,11 @@ class AnimalStore {
     });
 
     final savedAnimal = AnimalRecord(
-      name: animal.name,
+      name: animal.name.trim(),
       tag: normalizedTag,
       species: animal.species,
       sex: animal.sex,
-      breed: animal.breed,
+      breed: animal.breed.trim(),
       dateOfBirth: _formatDate(date),
       weightKg: weight,
       imageBytes: animal.imageBytes,
@@ -190,6 +186,148 @@ class AnimalStore {
     );
 
     animals.value = [...animals.value, savedAnimal];
+  }
+
+  /// Updates an existing animal without creating a new animal document.
+  ///
+  /// If the tag changes, existing vaccination records for the same farm
+  /// are updated to use the new tag.
+  static Future<AnimalRecord> updateAnimal(
+    AnimalRecord animal, {
+    bool removePhoto = false,
+  }) async {
+    final farmId = await FarmService.currentFarmId();
+    final documentId = animal.documentId;
+
+    if (farmId == null || farmId.isEmpty) {
+      throw Exception('Unable to identify the current farm.');
+    }
+
+    if (documentId == null || documentId.isEmpty) {
+      throw Exception(
+        'This animal has no saved Firestore document ID. '
+        'Reload the animals and try again.',
+      );
+    }
+
+    final document = _animalsCollection.doc(documentId);
+    final existingDocument = await document.get();
+
+    if (!existingDocument.exists ||
+        existingDocument.data()?['farmId'] != farmId) {
+      throw Exception('Animal not found for this farm.');
+    }
+
+    final normalizedTag = _normalizeTag(animal.tag);
+
+    if (normalizedTag.isEmpty) {
+      throw Exception('An animal tag is required.');
+    }
+
+    final weight = animal.weightKg;
+
+    if (weight != null && (!weight.isFinite || weight <= 0)) {
+      throw Exception('Animal weight must be greater than zero.');
+    }
+
+    // Do not allow another animal on this farm to use the same tag.
+    final snapshot = await _animalsCollection
+        .where('farmId', isEqualTo: farmId)
+        .get();
+
+    final duplicateExists = snapshot.docs.any((item) {
+      if (item.id == documentId) return false;
+
+      final existingTag = item.data()['tag'] as String? ?? '';
+      return _normalizeTag(existingTag) == normalizedTag;
+    });
+
+    if (duplicateExists) {
+      throw Exception('DUPLICATE_ANIMAL_TAG');
+    }
+
+    final oldTag = _normalizeTag(
+      existingDocument.data()?['tag'] as String? ?? '',
+    );
+
+    final date = _parseDate(animal.dateOfBirth);
+
+    String? imageUrl = existingDocument.data()?['imageUrl'] as String?;
+
+    if (animal.imageBytes != null) {
+      // A new photo was selected.
+      imageUrl = await CloudinaryService.uploadImage(animal.imageBytes!);
+    } else if (removePhoto) {
+      // The user chose to remove the existing photo.
+      imageUrl = null;
+    }
+
+    final updatedAnimal = AnimalRecord(
+      name: animal.name.trim(),
+      tag: normalizedTag,
+      species: animal.species,
+      sex: animal.sex,
+      breed: animal.breed.trim(),
+      dateOfBirth: _formatDate(date),
+      weightKg: weight,
+      imageBytes: animal.imageBytes,
+      imageUrl: imageUrl,
+      documentId: documentId,
+    );
+
+    // If the tag is changing, update the vaccination references first.
+    // Each batch contains at most 450 writes.
+    if (oldTag != normalizedTag) {
+      final vaccineSnapshot = await _db
+          .collection('vaccinations')
+          .where('farmId', isEqualTo: farmId)
+          .get();
+
+      final matchingRecords = vaccineSnapshot.docs.where((item) {
+        final recordTag = _normalizeTag(
+          item.data()['animalTag'] as String? ?? '',
+        );
+
+        return recordTag == oldTag;
+      }).toList();
+
+      for (var start = 0; start < matchingRecords.length; start += 450) {
+        final batch = _db.batch();
+
+        final end = start + 450 < matchingRecords.length
+            ? start + 450
+            : matchingRecords.length;
+
+        for (var i = start; i < end; i++) {
+          batch.update(matchingRecords[i].reference, {
+            'animalTag': normalizedTag,
+          });
+        }
+
+        await batch.commit();
+      }
+    }
+
+    // Update the existing animal document, preserving its document ID.
+    await document.update({
+      'name': updatedAnimal.name,
+      'tag': updatedAnimal.tag,
+      'species': updatedAnimal.species,
+      'sex': updatedAnimal.sex,
+      'breed': updatedAnimal.breed,
+      'dateOfBirth': date == null ? null : Timestamp.fromDate(date),
+      'weightKg': weight,
+      'imageUrl': imageUrl,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    // Update the local list used by the app.
+    animals.value = animals.value.map((item) {
+      if (item.documentId != documentId) return item;
+      return updatedAnimal;
+    }).toList();
+
+    return updatedAnimal;
   }
 
   /// Loads animals belonging to the current farm.
@@ -237,7 +375,7 @@ class AnimalStore {
     animals.value = loadedAnimals;
   }
 
-  /// Deletes the animal document from Firestore.
+  /// Deletes an animal document from Firestore.
   static Future<void> removeAnimal(AnimalRecord animal) async {
     final farmId = await FarmService.currentFarmId();
 

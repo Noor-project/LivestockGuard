@@ -649,7 +649,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: orange.withOpacity(0.10),
+                            color: orange.withValues(alpha: 0.10),
                             border: Border.all(color: orange, width: 1),
                             borderRadius: BorderRadius.circular(6),
                           ),
