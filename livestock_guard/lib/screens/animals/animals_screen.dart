@@ -154,41 +154,49 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                 ),
               ),
               titleSpacing: 0,
-              title: Row(
-                children: [
-                  if (widget.showBack) ...[
-                    _HeaderButton(
-                      icon: Icons.arrow_back_rounded,
-                      onTap: _goBack,
+              title: Padding(
+                // Keep the title aligned when the back arrow is hidden.
+                padding: EdgeInsets.only(
+                  left: widget.showBack ? 0 : 18,
+                  right: 18,
+                ),
+                child: Row(
+                  children: [
+                    if (widget.showBack) ...[
+                      _HeaderButton(
+                        icon: Icons.arrow_back_rounded,
+                        onTap: _goBack,
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            // Capitalize "Animals" in the header.
+                            l.myAnimals,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            l.manageLivestock,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 12),
                   ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l.myAnimals,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          l.manageLivestock,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -276,7 +284,7 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
+                                borderSide: const BorderSide(
                                   color: AppColors.primary,
                                   width: 1.5,
                                 ),
@@ -660,6 +668,7 @@ class _AnimalListItem extends StatelessWidget {
 
   Widget _photoPlaceholder(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+
     return Container(
       color: colors.surfaceContainerHighest,
       alignment: Alignment.center,

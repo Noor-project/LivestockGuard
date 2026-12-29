@@ -460,7 +460,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
           decoration: BoxDecoration(
             color: selected ? primaryTeal : (isDarkMode ? darkCard : cream),
             border: Border.all(
-              color: selected ? primaryTeal : borderColor,
+              color: selected ? darkTeal : borderColor,
               width: 1.2,
             ),
             borderRadius: BorderRadius.circular(15),
@@ -508,43 +508,43 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       VaccinationFilter.all => l10n.vaccinationEmpty,
     };
 
-    return Expanded(
-      child: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(
-                'assets/images/vaccination_empty.png',
-                height: 160,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Icon(
-                  Icons.vaccines_outlined,
-                  size: 85,
-                  color: lightTeal,
-                ),
+    // No Expanded here: this state belongs to the main page scroll.
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/vaccination_empty.png',
+              height: 160,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.vaccines_outlined,
+                size: 85,
+                color: lightTeal,
               ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: primaryTextColor,
-                ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: primaryTextColor,
               ),
-              if (selectedFilter != VaccinationFilter.all)
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      selectedFilter = VaccinationFilter.all;
-                    });
-                  },
-                  child: Text(l10n.vaccinationShowAll),
-                ),
-            ],
-          ),
+            ),
+            if (selectedFilter != VaccinationFilter.all)
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    selectedFilter = VaccinationFilter.all;
+                  });
+                },
+                child: Text(l10n.vaccinationShowAll),
+              ),
+          ],
         ),
       ),
     );
@@ -628,9 +628,41 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '$animalName • ${record.animalTag}',
-                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
+
+                    // Only the animal name and tag styling has been updated.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 5,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          animalName,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: orange,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: orange.withOpacity(0.10),
+                            border: Border.all(color: orange, width: 1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            record.animalTag,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: orange,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -728,8 +760,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
   Widget _loadingState() {
     final l10n = AppLocalizations.of(context)!;
 
-    return Expanded(
-      child: Center(
+    // No Expanded here: this state belongs to the main page scroll.
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -748,45 +782,45 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
   Widget _errorState() {
     final l10n = AppLocalizations.of(context)!;
 
-    return Expanded(
-      child: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.cloud_off_outlined,
-                size: 60,
-                color: Colors.redAccent,
+    // No Expanded here: this state belongs to the main page scroll.
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 60,
+              color: Colors.redAccent,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.vaccinationLoadError,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: primaryTextColor,
               ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.vaccinationLoadError,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: primaryTextColor,
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _loadError ?? l10n.vaccinationTryAgain,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: secondaryTextColor),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: _loadVaccinations,
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.vaccinationRetry),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryTeal,
+                foregroundColor: Colors.white,
               ),
-              const SizedBox(height: 8),
-              Text(
-                _loadError ?? l10n.vaccinationTryAgain,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: secondaryTextColor),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: _loadVaccinations,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.vaccinationRetry),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryTeal,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -850,164 +884,183 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       body: ValueListenableBuilder<List<VaccinationRecord>>(
         valueListenable: VaccinationStore.vaccinations,
         builder: (context, vaccinationRecords, child) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.vaccinationSubtitle,
-                  style: TextStyle(fontSize: 14, color: secondaryTextColor),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String?>(
-                  initialValue: validSelectedAnimalTag,
-                  isExpanded: true,
-                  dropdownColor: cardColor,
-                  style: TextStyle(color: primaryTextColor),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: fieldFillColor,
-                    labelStyle: TextStyle(color: secondaryTextColor),
-                    prefixIcon: const Icon(
-                      Icons.pets_outlined,
-                      color: primaryTeal,
-                    ),
-                    labelText: l10n.vaccinationViewStatusFor,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: borderColor),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: primaryTeal,
-                        width: 1.6,
-                      ),
-                    ),
+          // One scroll view for the complete page.
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.vaccinationSubtitle,
+                    style: TextStyle(fontSize: 14, color: secondaryTextColor),
                   ),
-                  items: [
-                    DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text(
-                        l10n.vaccinationAllAnimals,
-                        style: TextStyle(color: primaryTextColor),
+                  const SizedBox(height: 12),
+
+                  // All Animals dropdown remains in its original position.
+                  DropdownButtonFormField<String?>(
+                    initialValue: validSelectedAnimalTag,
+                    isExpanded: true,
+                    dropdownColor: cardColor,
+                    style: TextStyle(color: primaryTextColor),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: fieldFillColor,
+                      labelStyle: TextStyle(color: secondaryTextColor),
+                      prefixIcon: const Icon(
+                        Icons.pets_outlined,
+                        color: primaryTeal,
+                      ),
+                      labelText: l10n.vaccinationViewStatusFor,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: borderColor),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: primaryTeal,
+                          width: 1.6,
+                        ),
                       ),
                     ),
-                    ...uniqueAnimals.map(
-                      (animal) => DropdownMenuItem<String?>(
-                        value: normalizeTag(animal.tag),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
                         child: Text(
-                          '${animal.name} (${animal.tag})',
-                          overflow: TextOverflow.ellipsis,
+                          l10n.vaccinationAllAnimals,
                           style: TextStyle(color: primaryTextColor),
                         ),
                       ),
-                    ),
-                  ],
-                  onChanged: (tag) {
-                    setState(() {
-                      selectedAnimalTag = tag;
-                      selectedFilter = VaccinationFilter.all;
-                    });
-                  },
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    summaryCard(
-                      title: l10n.vaccinationOverdue,
-                      count: overdueCount,
-                      icon: Icons.warning_amber_rounded,
-                      filter: VaccinationFilter.overdue,
-                    ),
-                    const SizedBox(width: 9),
-                    summaryCard(
-                      title: l10n.vaccinationCompleted,
-                      count: completedCount,
-                      icon: Icons.check_circle_outline,
-                      filter: VaccinationFilter.completed,
-                    ),
-                    const SizedBox(width: 9),
-                    summaryCard(
-                      title: l10n.vaccinationExtraDoses,
-                      count: extraDoseCount,
-                      icon: Icons.add_circle_outline,
-                      filter: VaccinationFilter.extraDoses,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        headingForFilter(),
+                      ...uniqueAnimals.map(
+                        (animal) => DropdownMenuItem<String?>(
+                          value: normalizeTag(animal.tag),
+                          child: Text(
+                            '${animal.name} (${animal.tag})',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: primaryTextColor),
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (tag) {
+                      setState(() {
+                        selectedAnimalTag = tag;
+                        selectedFilter = VaccinationFilter.all;
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Row(
+                    children: [
+                      summaryCard(
+                        title: l10n.vaccinationOverdue,
+                        count: overdueCount,
+                        icon: Icons.warning_amber_rounded,
+                        filter: VaccinationFilter.overdue,
+                      ),
+                      const SizedBox(width: 9),
+                      summaryCard(
+                        title: l10n.vaccinationCompleted,
+                        count: completedCount,
+                        icon: Icons.check_circle_outline,
+                        filter: VaccinationFilter.completed,
+                      ),
+                      const SizedBox(width: 9),
+                      summaryCard(
+                        title: l10n.vaccinationExtraDoses,
+                        count: extraDoseCount,
+                        icon: Icons.add_circle_outline,
+                        filter: VaccinationFilter.extraDoses,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          headingForFilter(),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: primaryTextColor,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        recordCountText,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 12,
+                          color: secondaryTextColor,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  if (_isLoading)
+                    _loadingState()
+                  else if (_loadError != null)
+                    _errorState()
+                  else if (filteredRecords.isEmpty)
+                    emptyState()
+                  else
+                    // The list expands to its full height but does not scroll
+                    // independently. The outer page scroll handles scrolling.
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      itemCount: filteredRecords.length,
+                      itemBuilder: (context, index) {
+                        return recordCard(filteredRecords[index]);
+                      },
+                    ),
+
+                  const SizedBox(height: 8),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: _isLoading || _loadError != null
+                          ? null
+                          : addVaccination,
+                      icon: const Icon(Icons.add),
+                      label: Text(
+                        l10n.vaccinationAdd,
+                        style: const TextStyle(
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: primaryTextColor,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryTeal,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: Colors.grey.shade500,
+                        disabledForegroundColor: Colors.white70,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                     ),
-                    Text(
-                      recordCountText,
-                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (_isLoading)
-                  _loadingState()
-                else if (_loadError != null)
-                  _errorState()
-                else if (filteredRecords.isEmpty)
-                  emptyState()
-                else
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      itemCount: filteredRecords.length,
-                      itemBuilder: (context, index) =>
-                          recordCard(filteredRecords[index]),
-                    ),
                   ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton.icon(
-                    onPressed: _isLoading || _loadError != null
-                        ? null
-                        : addVaccination,
-                    icon: const Icon(Icons.add),
-                    label: Text(
-                      l10n.vaccinationAdd,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryTeal,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade500,
-                      disabledForegroundColor: Colors.white70,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
