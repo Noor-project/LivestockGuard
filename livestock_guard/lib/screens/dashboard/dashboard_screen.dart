@@ -7,15 +7,15 @@ import 'package:flutter/material.dart';
 import '../../feed_module/feed_module.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/locale_controller.dart';
-import '../add_animal_screen.dart';
-import '../animal_store.dart';
-import '../animals_screen.dart';
+import '../animals/add_animal_screen.dart';
+import '../animals/animal_store.dart';
+import '../animals/animals_screen.dart';
+import '../vaccination/vaccination_screen.dart';
+import '../vaccination/vaccination_store.dart';
+import '../vaccination/vaccines_due_screen.dart';
 import 'dashboard_profile.dart';
 import 'home_tab.dart';
 import 'profile_tab.dart';
-import '../vaccination_screen.dart';
-import '../vaccination_store.dart';
-import '../vaccines_due_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -274,8 +274,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onOpenFarm: _openFarm,
             onOpenFeed: _openFeedTab,
 
-            // Change this to Khadija's reminders screen when it is ready.
-            onOpenReminders: _openFeedTab,
+            // Khadija's Reminders screen (low feed and due vaccines).
+            onOpenReminders: () {
+              _openScreen(const RemindersScreen());
+            },
 
             onAddAnimal: () {
               _openScreen(const AddAnimalScreen());
