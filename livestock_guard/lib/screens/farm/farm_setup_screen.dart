@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -23,6 +24,7 @@ class FarmSetupScreen extends StatefulWidget {
 
 class _FarmSetupScreenState extends State<FarmSetupScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _locationKey = GlobalKey<FormFieldState<String>>();
   final _farmName = TextEditingController();
   final _location = TextEditingController(); // village or city NAME
   final _size = TextEditingController();
@@ -159,8 +161,67 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
   }
 
   // ---- GPS
-  // GPS only saves the exact point (latitude and longitude).
-  // The farmer still types the village or city name in the box.
+  // Turns a GPS point into a place name, like "Madina Town, Faisalabad".
+  // It uses OpenStreetMap (free, no key). Returns null if no name is found
+  // (for example no internet), then the farmer types the name.
+  Future<String?> _placeName(double lat, double lng) async {
+    try {
+      final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+        'format': 'jsonv2',
+        'lat': lat.toString(),
+        'lon': lng.toString(),
+        'zoom': '14',
+        'addressdetails': '1',
+        'accept-language': 'en',
+      });
+
+      final res = await http
+          .get(
+            uri,
+            headers: kIsWeb ? null : {'User-Agent': 'LivestockGuard-FYP/1.0'},
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (res.statusCode != 200) return null;
+
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final address = data['address'] as Map<String, dynamic>?;
+      if (address == null) return null;
+
+      // First key that has a text value
+      String? pick(List<String> keys) {
+        for (final key in keys) {
+          final value = address[key];
+          if (value is String && value.isNotEmpty) return value;
+        }
+        return null;
+      }
+
+      final area = pick([
+        'suburb',
+        'neighbourhood',
+        'quarter',
+        'village',
+        'hamlet',
+      ]);
+      final city = pick([
+        'city',
+        'town',
+        'municipality',
+        'county',
+        'state_district',
+      ]);
+
+      final parts = <String>[?area, if (city != null && city != area) city];
+
+      return parts.isEmpty ? null : parts.join(', ');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // GPS saves the exact point and fills the place name by itself.
+  // The farmer can still change the name.
   Future<void> _useGps() async {
     setState(() => _locating = true);
     try {
@@ -184,7 +245,17 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
       );
       _lat = pos.latitude;
       _lng = pos.longitude;
-      _say((l) => l.gpsFound);
+
+      final name = await _placeName(pos.latitude, pos.longitude);
+
+      if (name != null) {
+        _location.text = name;
+        _locationKey.currentState?.validate(); // clears an old red message
+        _say((l) => l.locationGpsSaved);
+      } else {
+        // No name found: the farmer types it.
+        _say((l) => l.gpsFound);
+      }
     } catch (_) {
       _say((l) => l.gpsOff);
     } finally {
@@ -312,6 +383,7 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
             const SizedBox(height: 12),
             // The farmer types a village or city NAME here (not numbers)
             TextFormField(
+              key: _locationKey,
               controller: _location,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,

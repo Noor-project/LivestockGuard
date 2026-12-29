@@ -37,6 +37,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Did the farmer add any feed? null = we are still checking.
   bool? _hasFeed;
 
+  // true when the farmer finished the getting started guide, or closed it.
+  bool _guideHidden = false;
+
   @override
   void initState() {
     super.initState();
@@ -131,6 +134,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _loadFailed = false;
       _farmId = farmId;
+      _guideHidden = userData?['gettingStartedDone'] == true;
 
       // No farm yet, so there cannot be any feed.
       if (farmId == null) _hasFeed = false;
@@ -173,6 +177,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
     } catch (e) {
       debugPrint('Could not check feed: $e');
+    }
+  }
+
+  // Remember that the guide is finished or closed (saved on the user).
+  Future<void> _hideGuide() async {
+    if (_guideHidden) return;
+
+    setState(() {
+      _guideHidden = true;
+    });
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'gettingStartedDone': true,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Could not save the guide state: $e');
     }
   }
 
@@ -270,6 +295,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             profile: p,
             loadFailed: _loadFailed,
             hasFeed: _hasFeed,
+            guideHidden: _guideHidden,
+            onHideGuide: _hideGuide,
             onRetry: _retry,
             onOpenFarm: _openFarm,
             onOpenFeed: _openFeedTab,

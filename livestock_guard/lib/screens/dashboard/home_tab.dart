@@ -20,6 +20,8 @@ class HomeTab extends StatelessWidget {
     required this.profile,
     required this.loadFailed,
     required this.hasFeed,
+    required this.guideHidden,
+    required this.onHideGuide,
     required this.onRetry,
     required this.onOpenFarm,
     required this.onOpenFeed,
@@ -37,6 +39,10 @@ class HomeTab extends StatelessWidget {
 
   // true / false once we know if the farmer added feed, null while checking
   final bool? hasFeed;
+
+  // true when the farmer finished the getting started guide, or closed it
+  final bool guideHidden;
+  final VoidCallback onHideGuide;
 
   final VoidCallback onRetry;
   final VoidCallback onOpenFarm;
@@ -186,8 +192,20 @@ class HomeTab extends StatelessWidget {
                   ),
                 ];
 
+                final loaded = p != null && p.loaded;
+
+                // All steps done once (feed already checked): remember it,
+                // so the guide never comes back, even if feed is deleted later.
+                final allDone = hasFeed != null && steps.every((s) => s.done);
+
+                if (loaded && allDone && !guideHidden) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    onHideGuide();
+                  });
+                }
+
                 final showGuide =
-                    p != null && p.loaded && steps.any((s) => !s.done);
+                    loaded && !guideHidden && steps.any((s) => !s.done);
 
                 return Column(
                   children: [
@@ -238,7 +256,10 @@ class HomeTab extends StatelessWidget {
                       const SizedBox(height: 16),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: GettingStartedCard(steps: steps),
+                        child: GettingStartedCard(
+                          steps: steps,
+                          onClose: onHideGuide,
+                        ),
                       ),
                     ],
                   ],

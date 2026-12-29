@@ -180,9 +180,16 @@ class GettingStartedStep {
 }
 
 class GettingStartedCard extends StatelessWidget {
-  const GettingStartedCard({super.key, required this.steps});
+  const GettingStartedCard({
+    super.key,
+    required this.steps,
+    required this.onClose,
+  });
 
   final List<GettingStartedStep> steps;
+
+  // Called when the farmer closes the card with the X button.
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -195,9 +202,21 @@ class GettingStartedCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l.gsTitle,
-              style: AppText.cardTitle.copyWith(color: scheme.onSurface),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.gsTitle,
+                    style: AppText.cardTitle.copyWith(color: scheme.onSurface),
+                  ),
+                ),
+                // Close button: hides the guide for good.
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: Icon(Icons.close, color: scheme.onSurfaceVariant),
+                  onPressed: onClose,
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
@@ -272,9 +291,8 @@ class _VerifyEmailBannerState extends State<VerifyEmailBanner> {
 
     final l = AppLocalizations.of(context)!;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message(l))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message(l))));
   }
 
   // Resend the verification email.
