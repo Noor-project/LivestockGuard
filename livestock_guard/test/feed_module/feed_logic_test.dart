@@ -66,6 +66,12 @@ void main() {
     final small = FeedItem(id: 'b', name: 'W', unit: 'bag', currentStock: 12, dailyUse: 1, kgPerUnit: 50, bagKg: 25, stockDate: now);
     expect(fmtStock(small, now), '24 bags (600 kg)');
     expect(fmtQty(1, 'bag'), '1 bag');
+    expect(fmtIn(12, small, 40), '15 bags (600 kg)');
+    // Never told how heavy a bag is: ask, do not guess.
+    const fresh = FeedItem(id: 'n', name: 'W', unit: 'bag', currentStock: 0, dailyUse: 1, kgPerUnit: 50);
+    expect(bagKnown(fresh), false);
+    expect(bagKnown(small), true);
+    expect(bagKnown(bags(8)), true);
   });
 
   test('stock question once a week', () {

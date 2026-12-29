@@ -27,7 +27,7 @@ class _Line {
   final double needKg;
   final FeedItem? old;
   final String unit;
-  double kgPerUnit; // the farmer can change the weight of a bag
+  double kgPerUnit; // of a bag: 0 until the farmer has told it
   final TextEditingController stock;
   bool fromField;
   _Line(this.kind, this.needKg, this.old, this.unit, this.kgPerUnit, this.stock, this.fromField);
@@ -52,7 +52,14 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
 
   _Line _line(String kind, double kg, FeedItem? old, DateTime now) {
     final usual = usualUnit(kind);
-    return _Line(kind, easyKg(kg), old, old?.unit ?? usual.unit, old?.kgPerUnit ?? usual.kg,
+    final unit = old?.unit ?? usual.unit;
+    final double one;
+    if (old != null && bagKnown(old)) {
+      one = old.kgPerUnit;
+    } else {
+      one = hasOwnWeight(unit) ? 0 : usual.kg;
+    }
+    return _Line(kind, easyKg(kg), old, unit, one,
         TextEditingController(text: old == null ? '' : fmtNum(old.stockNow(now))),
         old?.fromField ?? false);
   }
@@ -65,21 +72,27 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
     super.dispose();
   }
 
-  FeedItem _item(_Line l) => FeedItem(
-        id: l.old?.id ?? '',
-        name: l.old?.name ?? S.t(l.kind),
-        unit: l.unit,
-        currentStock: l.fromField ? 0 : parseNum(l.stock.text),
-        fromField: l.fromField,
-        dailyUse: l.kgPerUnit > 0 ? l.needKg / l.kgPerUnit : 0,
-        kind: l.kind,
-        kgPerUnit: l.kgPerUnit,
-        addedDate: !l.fromField && parseNum(l.stock.text) > 0 ? _date : null,
-      );
+  bool _noWeight(_Line l) => !l.fromField && l.kgPerUnit <= 0 && parseNum(l.stock.text) > 0;
+
+  FeedItem _item(_Line l) {
+    final kg = l.kgPerUnit > 0 ? l.kgPerUnit : (kKgPerUnit[l.unit] ?? 1);
+    return FeedItem(
+      id: l.old?.id ?? '',
+      name: l.old?.name ?? S.t(l.kind),
+      unit: l.unit,
+      currentStock: l.fromField ? 0 : parseNum(l.stock.text),
+      fromField: l.fromField,
+      dailyUse: l.needKg / kg,
+      kind: l.kind,
+      kgPerUnit: kg,
+      bagKg: l.kgPerUnit,
+      addedDate: !l.fromField && parseNum(l.stock.text) > 0 ? _date : null,
+    );
+  }
 
   Future<void> _save() async {
-    if (_lines.any((l) => !l.fromField && l.kgPerUnit <= 0)) {
-      showNote(ScaffoldMessenger.of(context), S.t('write_weight'), bad: true);
+    if (_lines.any(_noWeight)) {
+      showNote(ScaffoldMessenger.of(context), S.t('choose_weight'), bad: true);
       return;
     }
     for (final f in _lines.map(_item)) {
@@ -131,27 +144,29 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
             controller: l.stock,
             keyboardType: kNumberKeyboard,
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             decoration: InputDecoration(labelText: S.t('q_have'), hintText: '0', suffixText: S.t(l.unit)),
           ),
           if (hasOwnWeight(l.unit)) ...[
             const SizedBox(height: 14),
-            BagWeight(unit: l.unit, kg: l.kgPerUnit, onChanged: (v) => setState(() => l.kgPerUnit = v)),
+            BagWeight(unit: l.unit, kg: l.kgPerUnit, missing: have > 0, onChanged: (v) => setState(() => l.kgPerUnit = v)),
             if (have > 0 && l.kgPerUnit > 0) ...[
               const SizedBox(height: 10),
               Text(S.line('${fmtQty(have, l.unit)} × ${fmtKg(l.kgPerUnit)} = ${fmtKg(have * l.kgPerUnit)}'),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ],
           ],
-          const SizedBox(height: 10),
-          Row(children: [
-            Icon(low ? Icons.warning_amber_rounded : Icons.check_circle, color: color, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(days <= 0 ? S.t('must_buy') : S.f('after_days', {'d': days}),
-                  style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800)),
-            ),
-          ]),
+          if (!_noWeight(l)) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(low ? Icons.warning_amber_rounded : Icons.check_circle, color: color, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(days <= 0 ? S.t('must_buy') : S.f('after_days', {'d': days}),
+                    style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ],
         ],
       ]),
     );

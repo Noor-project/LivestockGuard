@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_theme.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
 import 'feed_detail_screen.dart';
 import 'feed_form_screen.dart';
 import 'feed_item.dart';
-import 'feed_store.dart';
 import 'feed_text.dart';
 import 'store_view.dart';
 import 'widgets/buy_sheet.dart';
-import 'widgets/field_switch.dart';
-import 'widgets/last_buys.dart';
 import 'widgets/picture.dart';
 
-/// All feeds with stock, days left and one button: "I bought it".
+/// All feeds in one list: stock, days left and one button, "I bought it".
 class FeedTab extends StatelessWidget {
   const FeedTab({super.key});
 
@@ -38,69 +36,70 @@ class FeedTab extends StatelessWidget {
             const StoreProblem(),
             if (store.feeds.isEmpty)
               EmptyState(icon: Icons.grass, title: S.t('no_feed_title'), text: S.t('no_feed_text'))
-            else ...[
-              for (final f in store.feeds) _FeedCard(f),
-              LastBuys(store),
-              NoteBox('${S.t('auto_note')} ${S.t('stock_fix')}', icon: Icons.autorenew),
-            ],
+            else
+              Panel(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(children: [
+                  for (final (i, f) in store.feeds.indexed) ...[
+                    if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: context.colors.border),
+                    _FeedRow(f),
+                  ],
+                ]),
+              ),
           ]),
         ),
       );
 }
 
-class _FeedCard extends StatelessWidget {
+/// One feed in one short line. The feed that ends first is at the top. A tap
+/// opens its own page with everything else.
+class _FeedRow extends StatelessWidget {
   final FeedItem f;
-  const _FeedCard(this.f);
+  const _FeedRow(this.f);
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final days = f.daysLeft(now);
     final low = f.isLow(now);
-    final color = context.colors.forStock(low: low, days: days, fine: context.colors.primary);
-    final added = FeedStore.instance.addedOn(f);
-    return Panel(
+    final color = context.colors.forStock(low: low, days: days, fine: context.colors.good);
+    final theme = Theme.of(context).textTheme;
+    return InkWell(
       onTap: () => openScreen<void>(context, FeedDetailScreen(feedId: f.id)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Picture(f.kind, size: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(children: [
+          Picture(f.kind, size: 48),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(f.name, style: Theme.of(context).textTheme.titleMedium),
-              Text(f.fromField ? S.t('from_field') : S.line('${S.t('in_stock')}: ${fmtStock(f, now)}'),
-                  style: Theme.of(context).textTheme.bodySmall),
-              if (added != null && !f.fromField)
-                Text(S.f('added_on', {'d': fmtDay(added)}), style: Theme.of(context).textTheme.bodySmall),
+              Text(f.name, style: theme.titleMedium),
+              Text(f.fromField ? S.t('from_field') : fmtStock(f, now), style: theme.bodySmall),
+              if (!f.fromField)
+                Row(children: [
+                  if (low) ...[Icon(Icons.warning_amber_rounded, size: 18, color: color), const SizedBox(width: 4)],
+                  Flexible(
+                    child: Text(days != null ? fmtLeft(days) : S.t('no_daily'),
+                        style: theme.titleMedium?.copyWith(color: color)),
+                  ),
+                ]),
             ]),
           ),
           const SizedBox(width: 8),
-          if (low) Icon(Icons.warning_amber_rounded, color: color),
-        ]),
-        const SizedBox(height: 10),
-        Text(
-            days != null
-                ? fmtLeft(days)
-                : (f.fromField && f.dailyUse > 0 ? S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}) : S.t('no_daily')),
-            style: TextStyle(
-                fontSize: days == null ? 15 : 20,
-                fontWeight: FontWeight.w800,
-                color: color)),
-        if (days != null)
-          Text(S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}), style: Theme.of(context).textTheme.bodySmall),
-        if (f.canBeField) FieldLine(f),
-        if (!f.fromField) ...[
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
+          if (f.fromField)
+            Icon(Icons.chevron_right, color: context.colors.primary)
+          else
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFamilyFallback: kFeedFont),
+              ),
               onPressed: () => showBuySheet(context, f),
-              icon: const Icon(Icons.add_shopping_cart),
-              label: Text(S.t('bought_btn')),
+              child: Text(S.t('bought_btn')),
             ),
-          ),
-        ],
-      ]),
+        ]),
+      ),
     );
   }
 }

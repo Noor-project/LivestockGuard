@@ -100,6 +100,16 @@ class _FeedPlanScreenState extends State<FeedPlanScreen> {
                 NoteBox(S.t('auto_note'),
                     icon: Icons.autorenew, color: context.colors.good, background: context.colors.goodTint),
               const SizedBox(height: 10),
+              // Shows them first; they count after "Save".
+              if (!nothingSet && !store.followsNeed) ...[
+                FilledButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _edit = {for (final f in store.feeds) f.id: suggested[f.id] ?? f.dailyKg}),
+                  child: Text(S.t('use_need')),
+                ),
+                const SizedBox(height: 10),
+              ],
               OutlinedButton(
                 onPressed: _busy ? null : () => setState(() => _edit = {for (final f in store.feeds) f.id: kgOf(f)}),
                 child: Text(S.t('change_amount')),
@@ -121,7 +131,7 @@ class _FeedPlanScreenState extends State<FeedPlanScreen> {
             ),
             if (_edit == null)
               Text(fmtQty(kg, 'kg'),
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.colors.primary)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.colors.primary)),
           ]),
           if (_edit != null) ...[
             const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_text.dart';
 import 'app_colors.dart';
 
 /// Urdu letters come with the app (assets/feed/urdu_400.ttf and urdu_700.ttf),
@@ -31,19 +32,19 @@ ThemeData _buildTheme(ColorScheme scheme) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.page,
     textTheme: TextTheme(
-      headlineSmall: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.text),
-      titleLarge: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.text),
-      titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
-      bodyLarge: TextStyle(fontSize: 15, color: c.text),
-      bodyMedium: TextStyle(fontSize: 15, color: c.text),
-      bodySmall: TextStyle(fontSize: 13, color: c.muted),
+      headlineSmall: AppText.sectionTitle.copyWith(color: c.text),
+      titleLarge: AppText.sectionTitle.copyWith(color: c.text),
+      titleMedium: AppText.cardTitle.copyWith(color: c.text),
+      bodyLarge: AppText.body.copyWith(color: c.text),
+      bodyMedium: AppText.body.copyWith(color: c.text),
+      bodySmall: AppText.caption.copyWith(color: c.muted),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.header,
       foregroundColor: c.onHeader,
       elevation: 0,
       titleTextStyle:
-          TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.onHeader, fontFamilyFallback: kFeedFont),
+          AppText.sectionTitle.copyWith(color: c.onHeader, fontFamilyFallback: kFeedFont),
     ),
     cardTheme: CardThemeData(
       color: c.card,

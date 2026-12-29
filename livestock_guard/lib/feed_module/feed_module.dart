@@ -130,7 +130,7 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
   Widget _page(int tab) {
     if (!_opened.contains(tab)) return const SizedBox.shrink();
     return switch (tab) {
-      0 => const HomeTab(),
+      0 => HomeTab(onStock: () => _open(2)),
       1 => const HerdTab(),
       _ => const FeedTab(),
     };

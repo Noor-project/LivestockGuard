@@ -5,15 +5,11 @@ import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
 import 'feed_constants.dart';
-import 'feed_item.dart';
 import 'animal_kinds.dart';
-import 'feed_needs.dart';
 import 'feed_service.dart';
 import 'feed_store.dart';
 import 'farm_animals.dart';
-import 'stock_setup_screen.dart';
 import 'store_view.dart';
-import 'widgets/need_list.dart';
 import 'widgets/picture.dart';
 
 /// Animals are added on the team's own page, for the whole app at once.
@@ -22,8 +18,8 @@ Future<void> openAddAnimal(BuildContext context) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => const AddAnimalScreen()),
 );
 
-/// The animals of the farm, seen for the feed: how many of each kind, which
-/// ones give milk, and what they need per day.
+/// The animals of the farm, seen for the feed: how many of each kind, and which
+/// ones give milk. What they need is on the page "Daily amounts" only.
 class HerdTab extends StatelessWidget {
   const HerdTab({super.key});
 
@@ -54,34 +50,6 @@ class HerdTab extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (store.herd.isNotEmpty) ...[
-            Panel(
-              color: context.colors.mist,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    S.t('farm_needs'),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  NeedList(FeedNeeds.farm(store.herd)),
-                ],
-              ),
-            ),
-            if (store.dailyKg <= 0)
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: () =>
-                    openScreen<bool>(context, const StockSetupScreen()),
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: Text(S.t('next_stock')),
-              ),
-            const SizedBox(height: 16),
-            NoteBox(S.t('average_note')),
-          ],
         ],
       ),
     ),
@@ -108,7 +76,7 @@ class HerdTab extends StatelessWidget {
                   children: [
                     Text(
                       S.t(type),
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     if (info != null)
                       Text(
@@ -126,7 +94,7 @@ class HerdTab extends StatelessWidget {
               Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 19,
                   fontWeight: FontWeight.w800,
                   color: context.colors.primary,
                 ),
@@ -262,36 +230,7 @@ class _MilkPageState extends State<_MilkPage> {
             onMore: _litres < 40 ? () => setState(() => _litres++) : null,
           ),
         ],
-        const SizedBox(height: 20),
-        Panel(
-          color: context.colors.mist,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                S.t('these_need'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 6),
-              NeedList(
-                FeedNeeds.farm([
-                  if (_milking > 0)
-                    HerdGroup(
-                      type: widget.type,
-                      count: _milking,
-                      milkLitres: _litres,
-                    ),
-                  if (_milking < widget.count)
-                    HerdGroup(
-                      type: widget.type,
-                      count: widget.count - _milking,
-                    ),
-                ]),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 24),
         SaveButton(saving: _saving, onPressed: _save),
       ],
     ),

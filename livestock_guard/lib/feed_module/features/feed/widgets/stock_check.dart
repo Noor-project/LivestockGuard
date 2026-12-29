@@ -81,7 +81,7 @@ class _RealStockSheetState extends State<_RealStockSheet> {
           controller: _stock,
           autofocus: true,
           keyboardType: kNumberKeyboard,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           onChanged: (_) => setState(() => _error = null),
           decoration: InputDecoration(
               suffixText: S.t(widget.item.unit),

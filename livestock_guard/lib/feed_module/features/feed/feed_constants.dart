@@ -17,9 +17,6 @@ const int kCheckEveryDays = 7;
 /// Suggestion: buy enough to last this many days.
 const int kTargetDays = 15;
 
-/// The bar on the Today page is full from this many days on.
-const int kFullDays = 30;
-
 /// Facts about one feed. General estimates.
 class FeedKind {
   final String key;

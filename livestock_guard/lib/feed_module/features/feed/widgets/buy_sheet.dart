@@ -25,7 +25,9 @@ class _BuySheet extends StatefulWidget {
 class _BuySheetState extends State<_BuySheet> {
   final _qty = TextEditingController();
   final _price = TextEditingController();
-  late double _kg = bagKgOf(widget.item); // of THIS purchase, first the same as last time
+  /// Of THIS purchase: first the same as last time, 0 when that is not known.
+  late double _kg = bagKnown(widget.item) ? bagKgOf(widget.item) : 0;
+  bool _noWeight = false;
   DateTime _date = DateTime.now();
   bool _saving = false;
   String? _error;
@@ -48,7 +50,10 @@ class _BuySheetState extends State<_BuySheet> {
   Future<void> _save() async {
     final q = parseNum(_qty.text);
     if (q <= 0 || _kg <= 0) {
-      setState(() => _error = q <= 0 ? S.t('enter_number') : null);
+      setState(() {
+        _error = q <= 0 ? S.t('enter_number') : null;
+        _noWeight = _kg <= 0;
+      });
       return;
     }
     final f = widget.item;
@@ -105,7 +110,7 @@ class _BuySheetState extends State<_BuySheet> {
             controller: _qty,
             keyboardType: kNumberKeyboard,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             onChanged: (_) => setState(() => _error = null),
             decoration: InputDecoration(hintText: '0', suffixText: unit, errorText: _error),
           ),
@@ -119,7 +124,7 @@ class _BuySheetState extends State<_BuySheet> {
       ],
       if (hasOwnWeight(f.unit)) ...[
         const SizedBox(height: 16),
-        BagWeight(unit: f.unit, kg: _kg, onChanged: (v) => setState(() => _kg = v)),
+        BagWeight(unit: f.unit, kg: _kg, missing: _noWeight, onChanged: (v) => setState(() => _kg = v)),
       ],
       const SizedBox(height: 16),
       DateRow(date: _date, onChanged: (d) => setState(() => _date = d)),
@@ -148,7 +153,7 @@ class _BuySheetState extends State<_BuySheet> {
     return NoteBox(
       [
         if (hasOwnWeight(f.unit)) S.line('${fmtQty(q, f.unit)} × ${fmtKg(_kg)} = ${fmtKg(q * _kg)}'),
-        S.f('after_buy', {'q': fmtAmount(r.stock, f)}),
+        S.f('after_buy', {'q': fmtIn(r.stock, f, _kg)}),
         if (days != null) S.f('after_days', {'d': days}),
         if (days != null) low ? S.t('still_low') : S.f('next_alert', {'d': days - f.warnDays}),
         if (price > 0) S.line('${S.t('total')}: ${fmtMoney(price * q)}'),

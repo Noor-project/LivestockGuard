@@ -29,6 +29,13 @@ double bagKgOf(FeedItem f) {
   return last != null && last.boughtUnit == f.unit && last.boughtKg > 0 ? last.boughtKg : f.kgPerUnit;
 }
 
+/// False while the farmer has never told how heavy his bags are.
+bool bagKnown(FeedItem f) =>
+    (f.unit != 'bag' && f.unit != 'bale') ||
+    f.bagKg > 0 ||
+    f.currentStock > 0 ||
+    FeedStore.instance.lastPurchase(f.id) != null;
+
 /// Easy numbers for the farmer: 284 kg, 28 kg, 4.5 kg.
 double easyKg(double kg) {
   if (kg <= 0) return 0;
@@ -56,10 +63,11 @@ String fmtDay(DateTime d) => S.latin(DateFormat('d MMM yyyy').format(d));
 /// "1,210 kg left. Buy 2,420 kg to last 15 days."
 String buyAdvice(FeedItem f) {
   final now = DateTime.now();
-  final buy = f.buyAmount(now, kgOfOne: bagKgOf(f));
+  final known = bagKnown(f);
+  final buy = f.buyAmount(now, kgOfOne: known ? bagKgOf(f) : 1);
   final left = fmtStock(f, now);
   if (buy <= 0) return S.f('stock_left', {'q': left});
-  return S.f('buy_advice', {'q': left, 'b': fmtQty(buy, f.unit), 'd': kTargetDays});
+  return S.f('buy_advice', {'q': left, 'b': fmtQty(buy, known ? f.unit : 'kg'), 'd': kTargetDays});
 }
 
 String fmtKg(double kg) => S.line('${kg >= 1000 ? fmtBig(kg) : fmtNum(kg)} ${S.t('kg')}');
@@ -71,12 +79,11 @@ String fmtAmount(double v, FeedItem f) =>
 String _weighed(double v, String unit, double kgOfOne) => S.line('${fmtQty(v, unit)} (${fmtKg(v * kgOfOne)})');
 
 /// The stock, counted in the bags the farmer knows: 24 bags of 25 kg stay 24.
-String fmtStock(FeedItem f, DateTime now) {
-  final stock = f.stockNow(now);
-  if (f.unit != 'bag' && f.unit != 'bale') return fmtQty(stock, f.unit);
-  final one = bagKgOf(f);
-  return _weighed(stock * f.kgPerUnit / one, f.unit, one);
-}
+String fmtStock(FeedItem f, DateTime now) => fmtIn(f.stockNow(now), f, bagKgOf(f));
+
+/// [v] units of the feed, counted in bags of [kgOfOne] kg.
+String fmtIn(double v, FeedItem f, double kgOfOne) =>
+    f.unit == 'bag' || f.unit == 'bale' ? _weighed(v * f.kgPerUnit / kgOfOne, f.unit, kgOfOne) : fmtQty(v, f.unit);
 
 /// "5 bags × 40 kg = 200 kg", as the farmer wrote it.
 String fmtBought(FeedEntry e, FeedItem f) {
