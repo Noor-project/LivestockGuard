@@ -60,12 +60,12 @@ class FeedDetailScreen extends StatelessWidget {
               Panel(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(
-                      f.fromField ? S.t('from_field') : (days == null ? S.t('no_daily') : fmtLeft(days)),
+                      f.fromField ? S.t('from_field') : (days == null ? noDailyText(f) : fmtLeft(days)),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
-                          color: context.colors.forStock(low: f.isLow(now), days: days, fine: context.colors.primary))),
+                          color: context.colors.forStock(low: f.isLow(now) && !store.notNeeded(f), days: days, fine: context.colors.primary))),
                   Text(f.fromField ? S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}) : buyAdvice(f),
                       textAlign: TextAlign.center),
                   if (!f.fromField && hasOwnWeight(f.unit) && bagKnown(f))
@@ -81,6 +81,14 @@ class FeedDetailScreen extends StatelessWidget {
                       onPressed: () => showBuySheet(context, f),
                       icon: const Icon(Icons.add_shopping_cart),
                       label: Text(S.t('bought_btn')),
+                    ),
+                  ],
+                  if (!f.fromField && f.dailyUse <= 0) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => openScreen<void>(context, FeedFormScreen(item: f)),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(S.t('write_daily')),
                     ),
                   ],
                   if (f.canBeField) ...[const SizedBox(height: 8), FieldLine(f)],

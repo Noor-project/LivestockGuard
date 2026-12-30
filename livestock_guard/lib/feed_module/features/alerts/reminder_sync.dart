@@ -19,9 +19,10 @@ class ReminderRow {
   });
 }
 
-/// What is done, the newest first.
-List<ReminderRow> doneRows(Iterable<ReminderRow> all, {int most = 20}) {
-  final rows = all.where((r) => !r.active).toList()
+/// What is done, the newest first. [exists] tells if the feed or vaccination is
+/// still there: one that was deleted is gone, not done.
+List<ReminderRow> doneRows(Iterable<ReminderRow> all, {int most = 20, bool Function(ReminderRow r)? exists}) {
+  final rows = all.where((r) => !r.active && (exists == null || exists(r))).toList()
     ..sort((a, b) => (b.doneAt ?? b.dueDate ?? DateTime(2000)).compareTo(a.doneAt ?? a.dueDate ?? DateTime(2000)));
   return rows.take(most).toList();
 }

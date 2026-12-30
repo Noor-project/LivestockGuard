@@ -30,11 +30,12 @@ double bagKgOf(FeedItem f) {
 }
 
 /// False while the farmer has never told how heavy his bags are.
-bool bagKnown(FeedItem f) =>
-    (f.unit != 'bag' && f.unit != 'bale') ||
-    f.bagKg > 0 ||
-    f.currentStock > 0 ||
-    FeedStore.instance.lastPurchase(f.id) != null;
+bool bagKnown(FeedItem f) {
+  if ((f.unit != 'bag' && f.unit != 'bale') || f.bagKg > 0) return true;
+  final last = FeedStore.instance.lastPurchase(f.id);
+  // Bought in kg or mann: that says nothing about a bag.
+  return last == null ? f.currentStock > 0 : last.boughtUnit.isEmpty || last.boughtUnit == f.unit;
+}
 
 /// Easy numbers for the farmer: 284 kg, 28 kg, 4.5 kg.
 double easyKg(double kg) {
@@ -49,6 +50,9 @@ String fmtMoney(double v) => S.line('${S.t('rs')} ${fmtBig(v)}');
 /// "5 days left" / "Finished"
 String fmtLeft(int days) =>
     days <= 0 ? S.t('finished') : (days == 1 ? S.t('one_day_left') : S.f('left_days', {'d': days}));
+
+/// Why a feed has no daily amount.
+String noDailyText(FeedItem f) => S.t(FeedStore.instance.notNeeded(f) ? 'not_needed' : 'no_daily');
 
 String fmtDate(DateTime d) {
   final now = DateTime.now();

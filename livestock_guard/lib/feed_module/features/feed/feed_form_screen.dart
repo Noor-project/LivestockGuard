@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
 import 'feed_constants.dart';
@@ -12,6 +11,7 @@ import 'widgets/buy_sheet.dart';
 import 'widgets/date_row.dart';
 import 'widgets/field_switch.dart';
 import 'widgets/picture_grid.dart';
+import 'widgets/unit_menu.dart';
 
 /// Add a feed, or edit one when [item] is given.
 class FeedFormScreen extends StatefulWidget {
@@ -27,6 +27,11 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   final _dailyKg = TextEditingController();
   final _unitKg = TextEditingController(text: '1');
 
+  // To bring a box that still needs something into view.
+  final _nameBox = GlobalKey();
+  final _unitBox = GlobalKey();
+  final _dailyBox = GlobalKey();
+
   String _kind = '';
   String _unit = ''; // empty until the farmer has chosen one
   bool _other = false;
@@ -37,6 +42,7 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   bool _fromField = false;
   double _shownKg = 1; // the bag weight in the box when the page was opened
   bool _dailyTouched = false;
+  String _dailyUnit = 'kg';
   String? _nameError;
   String? _unitError;
   bool _noWeight = false;
@@ -62,7 +68,17 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     _stock.text = fmtNum(it.stockNow(DateTime.now()) * it.kgPerUnit / _shownKg);
     _date = FeedStore.instance.addedOn(it) ?? DateTime.now();
     _fromField = it.fromField;
-    _dailyKg.text = it.dailyUse > 0 ? fmtNum(it.dailyKg) : '';
+    if (it.dailyUse <= 0) return;
+    // In the unit of the stock when that gives an easy number, else in kg.
+    final inUnit = it.dailyKg / _shownKg;
+    final tenths = inUnit * 10;
+    final easy = _unit != 'kg' &&
+        bagKnown(it) &&
+        inUnit >= 0.5 &&
+        inUnit < 10 &&
+        (tenths - tenths.round()).abs() < 0.001;
+    _dailyUnit = easy ? _unit : 'kg';
+    _dailyKg.text = fmtNum(easy ? inUnit : it.dailyKg);
   }
 
   @override
@@ -104,13 +120,51 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   void _pick(FeedKind k) => setState(() {
         _kind = k.key;
         _other = false;
+        _dailyToKg(parseNum(_unitKg.text));
         _name.text = S.t(k.key);
         _nameError = null;
         _dailyError = null;
       });
 
+  /// The farmer's own feed: the pictures make room for the boxes to fill in.
+  void _own(bool on) => setState(() {
+        _other = on;
+        _kind = '';
+        _dailyToKg(parseNum(_unitKg.text));
+        _name.clear();
+        _nameError = null;
+        _dailyError = null;
+      });
+
+  void _show(GlobalKey box) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final place = box.currentContext;
+        if (place != null) {
+          Scrollable.ensureVisible(place, alignment: 0.2, duration: const Duration(milliseconds: 250));
+        }
+      });
+
+  /// The units for the daily amount: a bag or bale only when the stock is
+  /// counted in it, so its weight is asked once and not again here.
+  List<String> get _dailyUnits =>
+      [for (final u in kUnits) if (!hasOwnWeight(u) || (!_field && u == _unit)) u];
+
+  /// Kilograms in one unit of the daily amount; 0 while a bag has no weight yet.
+  double get _dailyOne =>
+      hasOwnWeight(_dailyUnit) ? parseNum(_unitKg.text) : kKgPerUnit[_dailyUnit] ?? 1;
+
+  /// The stock is not counted in these bags any more: the daily amount goes on
+  /// in kg. [one] is what a bag weighed.
+  void _dailyToKg(double one) {
+    if (_dailyUnits.contains(_dailyUnit)) return;
+    final kg = parseNum(_dailyKg.text) * one;
+    _dailyKg.text = kg > 0 ? fmtNum(kg) : '';
+    _dailyUnit = 'kg';
+  }
+
   void _setUnit(String u) {
+    final before = parseNum(_unitKg.text);
     _unit = u;
+    _dailyToKg(before);
     _unitError = null;
     // The weight of a bag is asked, not guessed.
     _unitKg.text = hasOwnWeight(u) ? '' : fmtNum(kKgPerUnit[u] ?? 1);
@@ -127,23 +181,41 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   Future<void> _save() async {
     final name = _name.text.trim();
     // Boxes show rounded numbers, so untouched values keep the exact ones.
-    final kg = _editing && !_dailyTouched ? widget.item!.dailyKg : parseNum(_dailyKg.text);
+    var kg = _editing && !_dailyTouched ? widget.item!.dailyKg : parseNum(_dailyKg.text) * _dailyOne;
+    // "Wanda" typed as an own name is still Wanda, and it is kept only once.
+    final kind = _other ? FeedItem.guessKind(name) : _kind;
+    final own = kind.isEmpty;
     final twice = _other &&
-        FeedStore.instance.feeds.any((f) => f.id != widget.item?.id && f.name.toLowerCase() == name.toLowerCase());
+        (_same(kind) != null && !own ||
+            FeedStore.instance.feeds.any((f) => f.id != widget.item?.id && f.name.toLowerCase() == name.toLowerCase()));
     final noWeight =
         !_field && hasOwnWeight(_unit) && parseNum(_unitKg.text) <= 0 && parseNum(_stock.text) > 0;
+    final dailyNoWeight = _dailyTouched && parseNum(_dailyKg.text) > 0 && _dailyOne <= 0;
     setState(() {
-      _noWeight = noWeight;
+      _noWeight = noWeight || dailyNoWeight;
       _nameError = name.isEmpty ? S.t('name_needed') : (twice ? S.f('have_feed', {'f': name}) : null);
       _unitError = !_field && _unit.isEmpty ? S.t('unit_needed') : null;
       // The app can work out known feeds, but not the farmer's own feed.
-      _dailyError = _other && kg <= 0 ? S.t('daily_needed') : null;
+      _dailyError = own && kg <= 0 && !dailyNoWeight ? S.t('daily_needed') : null;
     });
-    final problem = _nameError ?? _unitError ?? _dailyError ?? (noWeight ? S.t('choose_weight') : null);
+    final problem = _nameError ?? _unitError ?? _dailyError ?? (noWeight || dailyNoWeight ? S.t('choose_weight') : null);
     if (problem != null) {
       showNote(ScaffoldMessenger.of(context), problem, bad: true);
+      _show(_nameError != null
+          ? _nameBox
+          : (_unitError != null || _noWeight ? _unitBox : _dailyBox));
       return;
     }
+    // Left empty: worked out from the animals. The other feeds share the need,
+    // so their amounts change too, unless the farmer has set his own.
+    final store = FeedStore.instance;
+    var others = const <String, double>{};
+    if (!own && _dailyKg.text.trim().isEmpty) {
+      final need = store.needWith(kind, id: widget.item?.id);
+      kg = need.kg;
+      if (store.followsNeed) others = need.others;
+    }
+    final rest = [for (final f in store.feeds) if (others.containsKey(f.id)) f];
     final unitChanged = _editing && (_unit != widget.item!.unit || _kgPerUnit != _shownKg);
     // Unit untouched: the stock stays in the weight it was kept in.
     final keepKg = _editing && !unitChanged ? widget.item!.kgPerUnit : _kgPerUnit;
@@ -155,19 +227,23 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     setState(() => _saving = true);
     final ok = await runSave(
       context,
-      () => FeedService.instance.saveFeed(
-        id: widget.item?.id,
-        name: name,
-        unit: _unit.isEmpty ? 'kg' : _unit, // from the field: no unit was asked
-        kind: _kind,
-        kgPerUnit: keepKg,
-        bagKg: hasOwnWeight(_unit) ? parseNum(_unitKg.text) : _kgPerUnit, // 0: not told yet
-        dailyUse: kg / keepKg,
-        // Untouched: the exact stock of today, so a new daily amount starts today.
-        stock: _field ? 0 : (written ? parseNum(_stock.text) * _kgPerUnit / keepKg : widget.item!.stockNow(DateTime.now())),
-        fromField: _field,
-        addedOn: !_field && (!_editing || _stockTouched || _dateTouched) ? _date : null,
-      ),
+      () async {
+        final sent = await FeedService.instance.saveFeed(
+          id: widget.item?.id,
+          name: name,
+          unit: _unit.isEmpty ? 'kg' : _unit, // from the field: no unit was asked
+          kind: kind,
+          kgPerUnit: keepKg,
+          bagKg: hasOwnWeight(_unit) ? parseNum(_unitKg.text) : _kgPerUnit, // 0: not told yet
+          dailyUse: kg / keepKg,
+          // Untouched: the exact stock of today, so a new daily amount starts today.
+          stock: _field ? 0 : (written ? parseNum(_stock.text) * _kgPerUnit / keepKg : widget.item!.stockNow(DateTime.now())),
+          fromField: _field,
+          addedOn: !_field && (!_editing || _stockTouched || _dateTouched) ? _date : null,
+        );
+        if (rest.isEmpty) return sent;
+        return FeedService.instance.setDaily(rest, others);
+      },
     );
     if (!mounted) return;
     ok ? Navigator.pop(context) : setState(() => _saving = false);
@@ -178,41 +254,74 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(S.t(_editing ? 'edit_feed' : 'add_feed'))),
       body: PageBody(children: [
-        Text(S.t('q_which'), style: Theme.of(context).textTheme.titleLarge),
+        Text(S.t(_other ? 'own_title' : 'q_which'), key: _nameBox, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 10),
-        PictureGrid(
-          kinds: [for (final k in kFeedCatalog) k.key],
-          selected: _other ? null : _kind,
-          onPick: (key) => _choose(feedKindOf(key)!),
-        ),
-        const SizedBox(height: 10),
-        Wrap(children: [
-          PickChip(
-            label: S.t('other_feed'),
-            icon: Icons.edit_outlined,
-            selected: _other,
-            onTap: () => setState(() {
-              _other = true;
-              _kind = '';
-              _name.clear();
-            }),
+        if (!_other) ...[
+          PictureGrid(
+            kinds: [for (final k in kFeedCatalog) k.key],
+            selected: _kind,
+            have: {for (final f in FeedStore.instance.feeds) if (f.id != widget.item?.id) f.kind},
+            onPick: (key) => _choose(feedKindOf(key)!),
           ),
-        ]),
-        if (_other) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          Wrap(children: [
+            PickChip(
+              label: S.t('other_feed'),
+              icon: Icons.edit_outlined,
+              selected: false,
+              onTap: () {
+                _own(true);
+                _show(_nameBox);
+              },
+            ),
+          ]),
+        ] else ...[
           TextField(
             controller: _name,
+            autofocus: !_editing,
             textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: S.t('feed_name'), errorText: _nameError),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+                labelText: S.t('feed_name'), hintText: S.t('own_example'), errorText: _nameError),
             onChanged: (_) => setState(() => _nameError = null),
           ),
+          const SizedBox(height: 6),
+          Text(S.t('own_hint'), style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 10),
+          Wrap(children: [
+            PickChip(
+              label: S.t('from_pictures'),
+              icon: Icons.grid_view_outlined,
+              selected: false,
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus(); // the keyboard would cover them
+                _own(false);
+                _show(_nameBox);
+              },
+            ),
+          ]),
         ],
         if (_canBeField) ...[
           const SizedBox(height: 16),
-          FieldSwitch(value: _fromField, onChanged: (v) => setState(() => _fromField = v)),
+          FieldSwitch(value: _fromField, onChanged: (v) => setState(() {
+              _fromField = v;
+              _dailyToKg(parseNum(_unitKg.text));
+            }),
+          ),
         ],
         if (!_field) ..._stockPart(),
-        SectionTitle(S.t('q_daily')),
+        SectionTitle(S.t('q_daily'), key: _dailyBox),
+        UnitMenu(
+          key: ValueKey('$_dailyUnit $_dailyUnits'),
+          unit: _dailyUnit,
+          units: _dailyUnits,
+          onChanged: (u) => setState(() {
+            _dailyUnit = u;
+            _dailyTouched = true;
+            _noWeight = false;
+          }),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: _dailyKg,
           keyboardType: kNumberKeyboard,
@@ -222,11 +331,17 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
           }),
           style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           decoration: InputDecoration(
-              suffixText: S.t('kg'),
+              suffixText: S.t(_dailyUnit),
               helperText: S.t(_other ? 'daily_own' : 'daily_hint'),
               helperMaxLines: 2,
               errorText: _dailyError),
         ),
+        // "2 bags" says little: the weight is shown too.
+        if (_dailyUnit != 'kg' && parseNum(_dailyKg.text) * _dailyOne > 0) ...[
+          const SizedBox(height: 10),
+          Text(S.f('daily_line', {'q': fmtKg(parseNum(_dailyKg.text) * _dailyOne)}),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        ],
         const SizedBox(height: 28),
         SaveButton(saving: _saving, onPressed: _save),
       ]),
@@ -235,19 +350,8 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
 
   /// How much there is now, and since when.
   List<Widget> _stockPart() => [
-        SectionTitle(S.t('q_have')),
-        DropdownButtonFormField<String>(
-          initialValue: kUnits.contains(_unit) ? _unit : null,
-          isExpanded: true,
-          dropdownColor: context.colors.card,
-          style: Theme.of(context).textTheme.bodyLarge,
-          hint: Text(S.t('choose_unit'), style: TextStyle(fontSize: 15, color: context.colors.muted)),
-          decoration: InputDecoration(errorText: _unitError),
-          items: [for (final u in kUnits) DropdownMenuItem<String>(value: u, child: Text(S.t(u)))],
-          onChanged: (u) {
-            if (u != null) setState(() => _setUnit(u));
-          },
-        ),
+        SectionTitle(S.t('q_have'), key: _unitBox),
+        UnitMenu(unit: _unit, onChanged: (u) => setState(() => _setUnit(u)), error: _unitError),
         const SizedBox(height: 12),
         TextField(
           controller: _stock,
@@ -266,7 +370,10 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
             unit: _unit,
             kg: parseNum(_unitKg.text),
             missing: _noWeight,
-            onChanged: (v) => setState(() => _unitKg.text = v > 0 ? fmtNum(v) : ''),
+            onChanged: (v) => setState(() {
+              _unitKg.text = v > 0 ? fmtNum(v) : '';
+              if (_dailyUnit == _unit) _dailyTouched = true; // its weight has changed too
+            }),
           ),
         ],
         const SizedBox(height: 14),

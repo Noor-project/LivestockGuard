@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
+import '../../feed_module.dart' show FeedModule;
+import 'feed_service.dart';
 import 'feed_store.dart';
 
 /// Rebuilds when farm data changes, and handles loading and errors in one place.
@@ -63,6 +65,7 @@ class _FeedLoadingState extends State<FeedLoading> {
   static const _patience = Duration(seconds: 8);
   Timer? _timer;
   bool _slow = false;
+  bool _noFarm = false;
 
   @override
   void initState() {
@@ -70,12 +73,49 @@ class _FeedLoadingState extends State<FeedLoading> {
     _wait();
   }
 
-  void _wait() => _timer = Timer(_patience, () => setState(() => _slow = true));
+  bool get _farmUnknown => FeedService.instance.farmId.isEmpty;
+
+  /// Without a farm no data can ever come, so that is asked first. A moment is
+  /// left for the app, which normally tells the farm by itself.
+  void _wait() {
+    _timer?.cancel();
+    _timer = _farmUnknown
+        ? Timer(const Duration(seconds: 2), _findFarm)
+        : Timer(_patience, () => setState(() => _slow = true));
+  }
+
+  Future<void> _findFarm() async {
+    if (!_farmUnknown) {
+      _wait();
+      return;
+    }
+    try {
+      final id = await FeedService.instance.findFarm().timeout(_patience);
+      if (!mounted) return;
+      if (id == null) {
+        setState(() => _noFarm = true);
+      } else {
+        await FeedModule.init(farmId: id);
+        if (mounted) _wait();
+      }
+    } catch (e) {
+      debugPrint('Farm: $e');
+      if (mounted) setState(() => _slow = true);
+    }
+  }
 
   void _again() {
-    setState(() => _slow = false);
+    setState(() {
+      _slow = false;
+      _noFarm = false;
+    });
+    if (!_farmUnknown) FeedStore.instance.restart();
     _wait();
-    FeedStore.instance.restart();
+  }
+
+  Future<void> _makeFarm() async {
+    await Navigator.pushNamed(context, '/farm-setup');
+    if (mounted) _again();
   }
 
   @override
@@ -85,7 +125,16 @@ class _FeedLoadingState extends State<FeedLoading> {
   }
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => _noFarm && _farmUnknown
+      ? PageBody(children: [
+          EmptyState(
+            icon: Icons.agriculture,
+            title: S.t('no_farm_title'),
+            text: S.t('no_farm_text'),
+            action: FilledButton(onPressed: _makeFarm, child: Text(S.t('make_farm'))),
+          ),
+        ])
+      : Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [

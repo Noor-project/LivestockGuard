@@ -36,7 +36,7 @@ class HomeTab extends StatelessWidget {
             const AmountsChanged(),
             _summary(context, store),
             // Only feeds the farmer has added himself.
-            if (store.feeds.isNotEmpty) _feeds(context, store),
+            if (store.feedsInUse.isNotEmpty) _feeds(context, store),
             // Gone once there is stock: the Stock tab does the rest.
             if (store.feeds.isEmpty || store.dailyKg <= 0) _stock(context, store),
             // The weekly question waits while something must be bought.
@@ -85,7 +85,8 @@ class HomeTab extends StatelessWidget {
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(fmtQty(kg, 'kg'), style: AppText.statValue.copyWith(color: scheme.onSurface)),
+            child: Text(fmtQty(kg, 'kg'),
+                maxLines: 1, softWrap: false, style: AppText.statValue.copyWith(color: scheme.onSurface)),
           ),
           Text(label, style: AppText.caption.copyWith(color: scheme.onSurfaceVariant)),
         ]),

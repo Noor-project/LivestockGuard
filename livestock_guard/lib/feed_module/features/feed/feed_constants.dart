@@ -4,9 +4,12 @@ const List<String> kUnits = ['kg', 'mann', 'bag', 'bale', 'ton'];
 /// Weight of one unit in kg (bag and bale can be changed by the farmer).
 const Map<String, double> kKgPerUnit = {'kg': 1, 'mann': 40, 'bag': 50, 'bale': 20, 'ton': 1000};
 
-/// The alert comes when this many days of feed are left. Set here once, for
-/// every feed of every farm.
+/// The alert comes when this many days of feed are left. The farmer can change
+/// it with - and + on the Reminders page, for all his feeds at once. It stays
+/// well below [kTargetDays], or feed just bought would already count as low.
 const int kDefaultWarnDays = 5;
+const int kMinWarnDays = 1;
+const int kMaxWarnDays = 10;
 
 /// The phone alert comes every day at this hour until the feed is bought.
 const int kAlertHour = 9;
@@ -21,17 +24,21 @@ const int kTargetDays = 15;
 class FeedKind {
   final String key;
   final double dry; // dry part of the feed (green fodder is about 80% water)
+  final double energy; // MJ in 1 kg of dry feed
   final bool rough; // fodder, silage and straw; the stomach needs these
-  const FeedKind(this.key, this.dry, {this.rough = false});
+  const FeedKind(this.key, this.dry, this.energy, {this.rough = false});
+
+  /// 0 to 1: how much this feed helps the milk, compared with straw.
+  double get milkPower => ((energy - 6) / (13.2 - 6)).clamp(0.05, 1).toDouble();
 }
 
 const List<FeedKind> kFeedCatalog = [
-  FeedKind('green_fodder', 0.20, rough: true),
-  FeedKind('wanda', 0.90),
-  FeedKind('wheat_straw', 0.90, rough: true),
-  FeedKind('cotton_cake', 0.92),
-  FeedKind('maize', 0.88),
-  FeedKind('silage', 0.35, rough: true),
+  FeedKind('green_fodder', 0.20, 9.0, rough: true),
+  FeedKind('wanda', 0.90, 11.0),
+  FeedKind('wheat_straw', 0.90, 6.0, rough: true),
+  FeedKind('cotton_cake', 0.92, 10.0),
+  FeedKind('maize', 0.88, 13.2),
+  FeedKind('silage', 0.35, 10.3, rough: true),
 ];
 
 FeedKind? feedKindOf(String key) {

@@ -9,6 +9,7 @@ import 'animal_kinds.dart';
 import 'feed_service.dart';
 import 'feed_store.dart';
 import 'farm_animals.dart';
+import 'milk_feed_screen.dart';
 import 'store_view.dart';
 import 'widgets/picture.dart';
 
@@ -18,104 +19,205 @@ Future<void> openAddAnimal(BuildContext context) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => const AddAnimalScreen()),
 );
 
-/// The animals of the farm, seen for the feed: how many of each kind, and which
-/// ones give milk. What they need is on the page "Daily amounts" only.
+/// The "Milk" part: every cow and buffalo by its name, and how much it gives.
+/// A new animal is at the top until the farmer has answered for it. Bulls and
+/// calves are counted for the feed, but have no place here.
 class HerdTab extends StatelessWidget {
   const HerdTab({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: StoreView(
-      builder: (context, store) => PageBody(
-        children: [
-          const StoreProblem(),
-          if (store.animals.isEmpty)
-            EmptyState(
-              icon: Icons.pets,
-              title: S.t('no_animals_title'),
-              text: S.t('no_animals_text'),
-            )
-          else
-            NoteBox(S.t('herd_note'), icon: Icons.pets),
-          const SizedBox(height: 12),
-          const AmountsChanged(),
-          for (final e in store.counts.entries)
-            _kind(context, store, e.key, e.value),
-          if (store.tooYoung > 0) ...[
-            NoteBox(
-              S.f('too_young', {
-                'n': store.tooYoung,
-                'm': FarmAnimal.milkFedMonths,
-              }),
-            ),
+      builder: (context, store) {
+        final all = milkAnimals(store.animals, DateTime.now());
+        final told = [
+          for (final a in all)
+            if (MilkInfo.ofAnimal(a, store.milk) case final info?) (a, info),
+        ];
+        final untold = [
+          for (final a in all)
+            if (MilkInfo.ofAnimal(a, store.milk) == null) a,
+        ];
+        return PageBody(
+          children: [
+            const StoreProblem(),
+            if (store.animals.isEmpty)
+              EmptyState(
+                icon: Icons.pets,
+                title: S.t('no_animals_title'),
+                text: S.t('no_animals_text'),
+              )
+            else if (all.isEmpty)
+              EmptyState(
+                icon: Icons.water_drop_outlined,
+                title: S.t('no_milky_title'),
+                text: S.t('no_milky_text'),
+              )
+            else
+              NoteBox(S.t('herd_note'), icon: Icons.pets),
             const SizedBox(height: 12),
-          ],
-        ],
-      ),
-    ),
-  );
-
-  Widget _kind(BuildContext context, FeedStore store, String type, int count) {
-    final milky = animalKindOf(type).givesMilk;
-    final info = milky ? MilkInfo.of(type, store.milk) : null;
-    void ask() => openScreen<void>(
-      context,
-      _MilkPage(type: type, count: count, info: info),
-    );
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Picture(type, size: 56),
-              const SizedBox(width: 12),
-              Expanded(
+            const AmountsChanged(),
+            for (final a in untold)
+              _AskMilk(key: ValueKey(a.id), animal: a, store: store),
+            if (told.isNotEmpty)
+              Panel(
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      S.t(type),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (info != null)
-                      Text(
-                        info.milking > 0 && info.litres > 0
-                            ? S.f('milk_line', {
-                                'n': info.milking.clamp(0, count),
-                                'm': fmtNum(info.litres),
-                              })
-                            : S.t('no_milk'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                    for (final (i, (a, info)) in told.indexed) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                          color: context.colors.border,
+                        ),
+                      _row(context, a, info),
+                    ],
                   ],
                 ),
               ),
+            if (all.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: () =>
+                    openScreen<void>(context, const MilkFeedScreen()),
+                icon: const Icon(Icons.bar_chart),
+                label: Text(S.t('which_more')),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _row(BuildContext context, FarmAnimal a, MilkInfo info) {
+    final gives = info.milking > 0 && info.litres > 0;
+    return InkWell(
+      onTap: () => openSheet<void>(
+        context,
+        _MilkSheet(animal: a, litres: info.litres, told: true),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(child: _Who(a)),
+            const SizedBox(width: 8),
+            Text(
+              gives
+                  ? S.f('n_litre', {'n': fmtNum(info.litres)})
+                  : S.t('no_milk'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: gives ? context.colors.primary : context.colors.muted,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.edit_outlined, size: 20, color: context.colors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _nameOf(FarmAnimal a) => a.name.trim().isEmpty ? a.tag : a.name.trim();
+
+/// Picture, name, and "BF_0999, Buffalo" under it.
+class _Who extends StatelessWidget {
+  final FarmAnimal a;
+  const _Who(this.a);
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = a.feedKind(DateTime.now()) ?? '';
+    return Row(
+      children: [
+        Picture(kind, size: 48),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_nameOf(a), style: Theme.of(context).textTheme.titleMedium),
               Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: context.colors.primary,
+                S.line([S.latin(a.tag), S.t(kind)].join(', ')),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Does it give milk?" Yes / No, for an animal that is not told yet.
+class _AskMilk extends StatefulWidget {
+  final FarmAnimal animal;
+  final FeedStore store;
+  const _AskMilk({super.key, required this.animal, required this.store});
+  @override
+  State<_AskMilk> createState() => _AskMilkState();
+}
+
+class _AskMilkState extends State<_AskMilk> {
+  bool _saving = false;
+
+  Future<void> _no(String kind) async {
+    setState(() => _saving = true);
+    await runSave(
+      context,
+      () => FeedService.instance.saveMilk(widget.animal, kind, 0),
+    );
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = widget.animal.feedKind(DateTime.now()) ?? '';
+    // What he wrote for the whole kind before is the first guess.
+    final before = MilkInfo.ofKind(kind, widget.store.milk)?.litres ?? 0;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Who(widget.animal),
+          const SizedBox(height: 12),
+          // Its age is not known, so a calf cannot be left out by itself.
+          if (widget.animal.birth == null) ...[
+            Text(
+              S.t('no_birth'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+          ],
+          Text(
+            S.t('q_gives_milk'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving
+                      ? null
+                      : () => openSheet<void>(
+                          context,
+                          _MilkSheet(animal: widget.animal, litres: before),
+                        ),
+                  child: Text(S.t('yes')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _saving ? null : () => _no(kind),
+                  child: Text(S.t('no')),
                 ),
               ),
             ],
           ),
-          if (milky) ...[
-            const SizedBox(height: 12),
-            if (info == null)
-              FilledButton.icon(
-                onPressed: ask,
-                icon: const Icon(Icons.water_drop_outlined),
-                label: Text(S.t('job_milk')),
-              )
-            else
-              OutlinedButton.icon(
-                onPressed: ask,
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(S.t('change_milk')),
-              ),
-          ],
         ],
       ),
     );
@@ -172,67 +274,60 @@ class AmountsChanged extends StatelessWidget {
   );
 }
 
-/// The only thing the farmer tells here: how many give milk, and how much.
-class _MilkPage extends StatefulWidget {
-  final String type;
-  final int count;
-  final MilkInfo? info;
-  const _MilkPage({required this.type, required this.count, this.info});
+/// How many litres one animal gives per day.
+class _MilkSheet extends StatefulWidget {
+  final FarmAnimal animal;
+  final double litres; // 0: not known, the usual milk of its kind is shown
+  final bool told;
+  const _MilkSheet({
+    required this.animal,
+    required this.litres,
+    this.told = false,
+  });
   @override
-  State<_MilkPage> createState() => _MilkPageState();
+  State<_MilkSheet> createState() => _MilkSheetState();
 }
 
-class _MilkPageState extends State<_MilkPage> {
-  late int _milking = (widget.info?.milking ?? widget.count)
-      .clamp(0, widget.count)
-      .toInt();
-  late double _litres = (widget.info?.litres ?? 0) > 0
-      ? widget.info!.litres
-      : animalKindOf(widget.type).usualMilk;
+class _MilkSheetState extends State<_MilkSheet> {
+  late final String _kind = widget.animal.feedKind(DateTime.now()) ?? '';
+  late double _litres = widget.litres > 0
+      ? widget.litres
+      : animalKindOf(_kind).usualMilk;
   bool _saving = false;
 
-  Future<void> _save() async {
+  Future<void> _save(double litres) async {
     setState(() => _saving = true);
     final ok = await runSave(
       context,
-      () => FeedService.instance.saveMilk(
-        widget.type,
-        _milking,
-        _milking > 0 ? _litres : 0,
-      ),
+      () => FeedService.instance.saveMilk(widget.animal, _kind, litres),
     );
     if (!mounted) return;
     ok ? Navigator.pop(context) : setState(() => _saving = false);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(S.line('${S.t(widget.type)}: ${widget.count}'))),
-    body: PageBody(
-      children: [
-        Text(
-          S.t('q_how_many_milk'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+  Widget build(BuildContext context) => SheetBody(
+    title: _nameOf(widget.animal),
+    children: [
+      Text(S.t('q_milk'), style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 12),
+      StepperRow(
+        text: S.f('n_litre', {'n': fmtNum(_litres)}),
+        onLess: _litres > 1 ? () => setState(() => _litres--) : null,
+        onMore: _litres < 40 ? () => setState(() => _litres++) : null,
+      ),
+      const SizedBox(height: 24),
+      SaveButton(saving: _saving, onPressed: () => _save(_litres)),
+      if (widget.told) ...[
         const SizedBox(height: 10),
-        StepperRow(
-          text: '$_milking / ${widget.count}',
-          onLess: _milking > 0 ? () => setState(() => _milking--) : null,
-          onMore: _milking < widget.count
-              ? () => setState(() => _milking++)
-              : null,
-        ),
-        if (_milking > 0) ...[
-          FieldTitle(S.t('q_milk')),
-          StepperRow(
-            text: S.f('n_litre', {'n': fmtNum(_litres)}),
-            onLess: _litres > 1 ? () => setState(() => _litres--) : null,
-            onMore: _litres < 40 ? () => setState(() => _litres++) : null,
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: _saving ? null : () => _save(0),
+            child: Text(S.t('gives_none')),
           ),
-        ],
-        const SizedBox(height: 24),
-        SaveButton(saving: _saving, onPressed: _save),
+        ),
       ],
-    ),
+    ],
   );
 }

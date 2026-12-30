@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
+import 'farm_animals.dart';
 import 'feed_form_screen.dart';
 import 'feed_item.dart';
 import 'feed_service.dart';
@@ -9,6 +10,7 @@ import 'feed_store.dart';
 import 'feed_text.dart';
 import 'herd_tab.dart';
 import 'store_view.dart';
+import 'widgets/join_card.dart';
 import 'widgets/picture.dart';
 
 /// Today's feed for the whole farm. The stock goes down by itself every day;
@@ -79,6 +81,7 @@ class _FeedPlanScreenState extends State<FeedPlanScreen> {
             Text(S.t('plan_title'), style: Theme.of(context).textTheme.headlineSmall),
             Text(S.f('plan_sub', {'n': store.feeds.length}), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 14),
+            if (_edit == null) JoinCard(store),
             if (store.noRoughage) ...[
               NoteBox(S.t('no_rough'),
                   icon: Icons.warning_amber_rounded, color: context.colors.risk, background: context.colors.riskTint),
@@ -116,6 +119,10 @@ class _FeedPlanScreenState extends State<FeedPlanScreen> {
               ),
               const SizedBox(height: 16),
               NoteBox(S.t('estimate')),
+              if (store.tooYoung > 0) ...[
+                const SizedBox(height: 12),
+                NoteBox(S.f('too_young', {'n': store.tooYoung, 'm': FarmAnimal.milkFedMonths})),
+              ],
             ],
           ]);
         }),

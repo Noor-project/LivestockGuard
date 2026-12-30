@@ -10,6 +10,7 @@ import '../feed/feed_text.dart';
 import '../feed/store_view.dart';
 import '../feed/widgets/buy_sheet.dart';
 import '../feed/widgets/phone_alarm_panel.dart';
+import '../feed/widgets/warn_days_panel.dart';
 import 'alert_store.dart';
 import 'farm_alert.dart';
 import 'reminder_sync.dart';
@@ -42,6 +43,13 @@ class RemindersScreen extends StatelessWidget {
                   background: context.colors.goodTint,
                 ),
               for (final a in waiting) _waiting(context, a),
+              if (FeedStore.instance.feeds.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                WarnDaysPanel(
+                  key: const ValueKey('warn days'),
+                  days: FeedStore.instance.warnDays,
+                ),
+              ],
               if (done.isNotEmpty) ...[
                 SectionTitle(S.t('done_word')),
                 for (final r in done) _done(context, r),
