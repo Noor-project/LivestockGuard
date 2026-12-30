@@ -4,7 +4,6 @@ import '../../../widgets/app_card.dart';
 import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
-import '../feed/feed_constants.dart';
 import '../feed/feed_form_screen.dart';
 import '../feed/feed_item.dart';
 import '../feed/feed_needs.dart';
@@ -22,7 +21,9 @@ import '../feed/widgets/stock_check.dart';
 /// "Today": the stock, what is needed today, and how long each feed lasts.
 /// Without animals the first thing on the page is "Add animals".
 class HomeTab extends StatelessWidget {
-  const HomeTab({super.key});
+  /// Opens the Stock part.
+  final VoidCallback onStock;
+  const HomeTab({super.key, required this.onStock});
 
   @override
   Widget build(BuildContext context) => StoreView(
@@ -38,14 +39,6 @@ class HomeTab extends StatelessWidget {
             if (store.feeds.isNotEmpty) _feeds(context, store),
             // Gone once there is stock: the Stock tab does the rest.
             if (store.feeds.isEmpty || store.dailyKg <= 0) _stock(context, store),
-            if (store.dailyKg > 0)
-              Panel(
-                onTap: () => openScreen<void>(context, const FeedPlanScreen()),
-                child: Row(children: [
-                  Expanded(child: Text(S.t('todays_feed'), style: Theme.of(context).textTheme.titleMedium)),
-                  Icon(Icons.chevron_right, color: context.colors.primary),
-                ]),
-              ),
             // The weekly question waits while something must be bought.
             if (!low && store.toCheck != null)
               StockCheckCard(key: ValueKey(store.toCheck!.id), item: store.toCheck!),
@@ -53,7 +46,8 @@ class HomeTab extends StatelessWidget {
         },
       );
 
-  /// Two numbers. Left out while both would be zero.
+  /// Two numbers; a tap shows what they are made of. Left out while both would
+  /// be zero.
   Widget _summary(BuildContext context, FeedStore store) {
     final now = DateTime.now();
     final need = FeedNeeds.farm(store.herd).values.fold<double>(0, (sum, kg) => sum + kg);
@@ -64,18 +58,22 @@ class HomeTab extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _number(context, Icons.inventory_2_outlined, S.t('stock_now'), stock, warn: store.lowFeeds.isNotEmpty)),
+          Expanded(child: _number(context, Icons.inventory_2_outlined, S.t('stock_now'), stock,
+              warn: store.lowFeeds.isNotEmpty, onTap: onStock)),
           const SizedBox(width: 12),
-          Expanded(child: _number(context, Icons.today, S.t('need_all'), today)),
+          Expanded(child: _number(context, Icons.today, S.t('need_all'), today,
+              onTap: () => openScreen<void>(context, const FeedPlanScreen()))),
         ]),
       ),
     );
   }
 
   /// A small card like the ones on the Home page.
-  Widget _number(BuildContext context, IconData icon, String label, double kg, {bool warn = false}) {
+  Widget _number(BuildContext context, IconData icon, String label, double kg,
+      {bool warn = false, required VoidCallback onTap}) {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -95,12 +93,15 @@ class HomeTab extends StatelessWidget {
     );
   }
 
+  /// What to give today, and what must be bought. The stock itself is on the
+  /// Stock part.
   Widget _feeds(BuildContext context, FeedStore store) {
     final now = DateTime.now();
-    final feeds = store.feeds; // lowest first
+    final feeds = [for (final f in store.feeds) if (f.dailyUse > 0 || f.isLow(now)) f]; // lowest first
+    if (feeds.isEmpty) return const SizedBox.shrink();
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(S.t('each_feed'), style: Theme.of(context).textTheme.titleMedium),
+        Text(S.t('give_today'), style: Theme.of(context).textTheme.titleMedium),
         for (final f in feeds) _row(context, f, now),
       ]),
     );
@@ -110,26 +111,32 @@ class HomeTab extends StatelessWidget {
     final days = f.daysLeft(now);
     final low = f.isLow(now);
     final color = context.colors.forStock(low: low, days: days, fine: context.colors.good);
-    final small = Theme.of(context).textTheme.bodySmall;
     final row = Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Picture(f.kind, size: 52),
-          const SizedBox(width: 10),
+          Picture(f.kind, size: 48),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              Text(f.fromField ? S.t('from_field') : S.line('${S.t('in_stock')}: ${fmtStock(f, now)}'), style: small),
-              if (f.dailyUse > 0) Text(S.line('${S.t('need_today')}: ${fmtQty(f.dailyKg, 'kg')}'), style: small),
+              Text(f.name, style: Theme.of(context).textTheme.titleMedium),
+              if (low)
+                Row(children: [
+                  Icon(Icons.warning_amber_rounded, color: color, size: 18),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(fmtLeft(days ?? 0),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color)),
+                  ),
+                ]),
             ]),
           ),
-          if (low) ...[Icon(Icons.warning_amber_rounded, color: color, size: 20), const SizedBox(width: 4)],
-          if (days != null)
-            Text(low ? fmtLeft(days) : S.f('n_days', {'d': days}),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+          if (f.dailyUse > 0) ...[
+            const SizedBox(width: 8),
+            Text(fmtQty(f.dailyKg, 'kg'),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.colors.primary)),
+          ],
         ]),
-        if (days != null) ...[const SizedBox(height: 6), BarLine((days / kFullDays).clamp(0, 1).toDouble(), color: color)],
         if (low)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),

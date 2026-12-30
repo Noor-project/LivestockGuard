@@ -25,7 +25,7 @@ class FieldSwitch extends StatelessWidget {
       );
 }
 
-/// The same question on the card of a feed. It is saved at once.
+/// The same question on the page of a feed. It is saved at once.
 class FieldLine extends StatelessWidget {
   final FeedItem item;
   const FieldLine(this.item, {super.key});

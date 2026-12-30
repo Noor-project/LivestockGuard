@@ -123,7 +123,7 @@ class FeedService {
         'unit': f.unit,
         'kind': f.kind,
         'kgPerUnit': f.kgPerUnit,
-        'bagKg': f.kgPerUnit,
+        'bagKg': f.bagKg,
         'currentStock': f.currentStock,
         'fromField': f.fromField,
         'dailyUse': f.dailyUse,

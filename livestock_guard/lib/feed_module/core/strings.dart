@@ -98,9 +98,6 @@ class S {
     'add_animals': ['Janwar shamil karein', 'جانور شامل کریں', 'Add animals'],
     'no_animals_title': ['Abhi koi janwar nahi', 'ابھی کوئی جانور نہیں', 'No animals yet'],
     'no_animals_text': ['Neeche Janwar wale page par shamil karein. Chare ka hisaab khud ban jayega.', 'نیچے جانوروں والے صفحے پر شامل کریں۔ چارے کا حساب خود بن جائے گا۔', 'Add them on the Animals page below. The feed is then worked out by itself.'],
-    'farm_needs': ['Poore farm ko rozana', 'پورے فارم کو روزانہ', 'Whole farm per day'],
-    'not_needed': ['zaroori nahi', 'ضروری نہیں', 'not needed'],
-    'next_stock': ['Aage: apna stock likhein', 'آگے: اپنا اسٹاک لکھیں', 'Next: write your stock'],
     'new_amount_q': ['Janwar badal gaye. Rozana ki nayi miqdar laga dein?', 'جانور بدل گئے۔ روزانہ کی نئی مقدار لگا دیں؟', 'The animals changed. Use the new daily amounts?'],
     'setup_title': ['Aapke paas kitni feed hai?', 'آپ کے پاس کتنا چارہ ہے؟', 'How much feed do you have?'],
     'setup_hint': ['Rozana ki zaroorat app ne nikal li hai. Aap sirf apna stock likhein. Jo nahi hai us mein 0 rehne dein.', 'روزانہ کی ضرورت ایپ نے نکال لی ہے۔ آپ صرف اپنا اسٹاک لکھیں۔ جو نہیں ہے اس میں 0 رہنے دیں۔', 'The app has worked out the daily need. Just write your stock. Leave 0 for what you do not have.'],
@@ -109,7 +106,6 @@ class S {
     'finish_setup': ['Mukammal karein', 'مکمل کریں', 'Finish'],
     'q_milk': ['Ek janwar ka rozana doodh', 'ایک جانور کا روزانہ دودھ', 'Milk from one animal per day'],
     'no_milk': ['Doodh nahi', 'دودھ نہیں', 'No milk'],
-    'average_note': ['App har qisam ke aam janwar ka andaza istemal karti hai. Aapke janwar chote ya bare hon to "Rozana ki miqdar" mein miqdar badal dein.', 'ایپ ہر قسم کے عام جانور کا اندازہ استعمال کرتی ہے۔ آپ کے جانور چھوٹے یا بڑے ہوں تو "روزانہ کی مقدار" میں مقدار بدل دیں۔', 'The app uses an average animal of each kind. If yours are smaller or bigger, change the amount in "Daily amounts".'],
 
     'herd': ['Doodh', 'دودھ', 'Milk'],
     'herd_note': ['Ye ginti Janwar wali list se khud aati hai. Yahan sirf doodh batayein, chare ke hisaab ke liye.', 'یہ گنتی جانوروں کی فہرست سے خود آتی ہے۔ یہاں صرف دودھ بتائیں، چارے کے حساب کے لیے۔', 'These numbers come from your Animals list. Here you only tell the milk, for the feed.'],
@@ -117,7 +113,6 @@ class S {
     'milk_line': ['{n} doodh dete hain, {m} litre har ek', '{n} دودھ دیتے ہیں، {m} لیٹر ہر ایک', '{n} giving milk, {m} litres each'],
     'change_milk': ['Doodh badlein', 'دودھ تبدیل کریں', 'Change milk'],
     'q_how_many_milk': ['In mein se kitne doodh dete hain?', 'ان میں سے کتنے دودھ دیتے ہیں؟', 'How many of them give milk?'],
-    'these_need': ['In sab ko rozana', 'ان سب کو روزانہ', 'All of them need per day'],
 
     'job_milk': ['Batayein kaun se janwar doodh dete hain', 'بتائیں کون سے جانور دودھ دیتے ہیں', 'Tell us which animals give milk'],
 
@@ -127,12 +122,9 @@ class S {
     'done_word': ['Ho gaya', 'ہو گیا', 'Done'],
 
     // Home
-    'n_days': ['{d} din', '{d} دن', '{d} days'],
     'todays_feed': ['Rozana ki miqdar', 'روزانہ کی مقدار', 'Daily amounts'],
     'stock_now': ['Abhi stock mein', 'ابھی اسٹاک میں', 'In stock now'],
-    'need_today': ['Aaj lagega', 'آج لگے گا', 'Needed today'],
     'need_all': ['Aaj sara chara', 'آج سارا چارہ', 'All feed for today'],
-    'each_feed': ['Har feed ka hisaab', 'ہر چارے کا حساب', 'Each feed'],
     'add_stock': ['Stock shamil karein', 'اسٹاک شامل کریں', 'Add stock'],
 
     // Stock
@@ -140,6 +132,7 @@ class S {
     'edit_feed': ['Feed badlein', 'چارہ تبدیل کریں', 'Edit feed'],
     'no_feed_title': ['Abhi koi feed nahi', 'ابھی کوئی چارہ نہیں', 'No feed yet'],
     'no_feed_text': ['Jo feed aapke paas hai wo shamil karein. App batayegi ke kitne din chalegi.', 'جو چارہ آپ کے پاس ہے وہ شامل کریں۔ ایپ بتائے گی کہ کتنے دن چلے گا۔', 'Add the feed you have. The app tells you how many days it lasts.'],
+    'give_today': ['Aaj kitna dalna hai', 'آج کتنا ڈالنا ہے', 'Give today'],
     'in_stock': ['Stock mein', 'اسٹاک میں', 'In stock'],
     'left_days': ['{d} din baqi', '{d} دن باقی', '{d} days left'],
     'finished': ['Khatam', 'ختم', 'Finished'],
@@ -159,7 +152,11 @@ class S {
     // Feed form
     'q_which': ['Kaunsi feed?', 'کون سا چارہ؟', 'Which feed?'],
     'feed_name': ['Feed ka naam', 'چارے کا نام', 'Feed name'],
+    'have_feed': ['{f} pehle se maujood hai', '{f} پہلے سے موجود ہے', 'You already have {f}'],
+    'have_feed_text': ['Nayi khareedi hai to usi mein likhein.', 'نیا خریدا ہے تو اسی میں لکھیں۔', 'If you bought more, add it to that one.'],
     'name_needed': ['Feed chunein ya naam likhein.', 'چارہ چنیں یا نام لکھیں۔', 'Choose a feed or write its name.'],
+    'choose_unit': ['Unit chunein', 'یونٹ چنیں', 'Choose the unit'],
+    'unit_needed': ['Pehle unit chunein: kg, mann, bori…', 'پہلے یونٹ چنیں: کلو، من، بوری…', 'Choose the unit first: kg, mann, bag…'],
     'q_have': ['Abhi kitni hai?', 'ابھی کتنا ہے؟', 'How much do you have now?'],
     'weight_of_one': ['1 {u} mein kitne kg hain?', 'ایک {u} میں کتنے کلو ہیں؟', 'How many kg are in 1 {u}?'],
     'q_daily': ['Rozana poore farm ko kitni?', 'روزانہ پورے فارم کو کتنا؟', 'How much per day for the whole farm?'],
@@ -173,6 +170,7 @@ class S {
     'enter_number': ['0 se bara number likhein.', '0 سے بڑا نمبر لکھیں۔', 'Enter a number above 0.'],
     'weight_tip': ['Wazan bori par likha hota hai.', 'وزن بوری پر لکھا ہوتا ہے۔', 'The weight is printed on the bag.'],
     'other_weight': ['Aur wazan', 'اور وزن', 'Other weight'],
+    'choose_weight': ['Pehle bori ka wazan chunein.', 'پہلے بوری کا وزن چنیں۔', 'Choose the weight first.'],
     'write_weight': ['Wazan kg mein likhein.', 'وزن کلو میں لکھیں۔', 'Write the weight in kg.'],
     'one_less': ['Ek kam', 'ایک کم', 'One less'],
     'one_more': ['Ek zyada', 'ایک زیادہ', 'One more'],
@@ -181,7 +179,6 @@ class S {
     'buy_saved': ['{f}: {q} stock mein aa gayi.', '{f}: {q} اسٹاک میں آ گیا۔', '{f}: {q} added to stock.'],
     'still_low': ['Ye kam hai, alert aata rahega.', 'یہ کم ہے، الرٹ آتا رہے گا۔', 'This is still low, so the alert keeps coming.'],
     'next_alert': ['Alert band. Dobara {d} din baad aayega.', 'الرٹ بند۔ دوبارہ {d} دن بعد آئے گا۔', 'Alert is off. It comes again in {d} days.'],
-    'last_buys': ['Pichli khareedariyan', 'پچھلی خریداریاں', 'What you bought'],
     'after_buy': ['Is ke baad stock: {q}', 'اس کے بعد اسٹاک: {q}', 'Stock after this: {q}'],
     'after_days': ['{d} din chalega', '{d} دن چلے گا', 'Lasts {d} days'],
     'total': ['Kul', 'کل', 'Total'],
@@ -190,7 +187,7 @@ class S {
     'plan_title': ['Aaj poore farm ki feed', 'آج پورے فارم کا چارہ', "Daily amounts for the whole farm"],
     'plan_sub': ['Aapke stock ki {n} feeds dekh kar', 'آپ کے اسٹاک کے {n} چارے دیکھ کر', 'Based on the {n} feeds you have'],
     'auto_note': ['Stock har din khud kam hota hai. Kuch dabane ki zaroorat nahi.', 'اسٹاک ہر دن خود کم ہوتا ہے۔ کچھ دبانے کی ضرورت نہیں۔', 'The stock goes down by itself every day. Nothing to press.'],
-    'stock_fix': ['Asal stock alag hai? Feed par dabayein, phir pencil se theek karein.', 'اصل اسٹاک الگ ہے؟ چارے پر دبائیں، پھر پنسل سے ٹھیک کریں۔', 'Real stock is different? Tap the feed, then the pencil, and correct it.'],
+    'use_need': ['Mere janwaron ki miqdar lagayein', 'میرے جانوروں کی مقدار لگائیں', 'Use the amounts for my animals'],
     'change_amount': ['Miqdar badlein', 'مقدار بدلیں', 'Change amounts'],
     'use_amount': ['Ye miqdar lagayein', 'یہ مقدار لگائیں', 'Use these amounts'],
     'estimate': ['Ye andaza hai. Nayi feed ya miqdar 7 se 10 din mein aahista badlein. Hamal ya bimari mein doctor se poochein.', 'یہ اندازہ ہے۔ نیا چارہ یا مقدار 7 سے 10 دن میں آہستہ بدلیں۔ حمل یا بیماری میں ڈاکٹر سے پوچھیں۔', 'This is an estimate. Change feed or amounts slowly over 7 to 10 days. Ask a vet for pregnant or sick animals.'],

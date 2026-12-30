@@ -9,8 +9,9 @@ import 'feed_store.dart';
 import 'feed_text.dart';
 import 'widgets/bag_weight.dart';
 import 'widgets/buy_sheet.dart';
+import 'widgets/field_switch.dart';
 
-/// One feed: stock, alert days and its record.
+/// One feed: stock, daily amount, the day it was added and its record.
 class FeedDetailScreen extends StatelessWidget {
   final String feedId;
   const FeedDetailScreen({super.key, required this.feedId});
@@ -42,6 +43,8 @@ class FeedDetailScreen extends StatelessWidget {
           if (f == null) return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
           final now = DateTime.now();
           final days = f.daysLeft(now);
+          final added = f.fromField ? null : store.addedOn(f);
+          final small = Theme.of(context).textTheme.bodySmall;
           final history = store.historyOf(feedId);
           return Scaffold(
             appBar: AppBar(title: Text(f.name), actions: [
@@ -65,9 +68,13 @@ class FeedDetailScreen extends StatelessWidget {
                           color: context.colors.forStock(low: f.isLow(now), days: days, fine: context.colors.primary))),
                   Text(f.fromField ? S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}) : buyAdvice(f),
                       textAlign: TextAlign.center),
-                  if (hasOwnWeight(f.unit))
+                  if (!f.fromField && hasOwnWeight(f.unit) && bagKnown(f))
                     Text(S.line('1 ${S.t(f.unit)} = ${fmtKg(bagKgOf(f))}'),
-                        textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                        textAlign: TextAlign.center, style: small),
+                  if (!f.fromField && f.dailyUse > 0)
+                    Text(S.f('daily_line', {'q': fmtQty(f.dailyKg, 'kg')}), textAlign: TextAlign.center, style: small),
+                  if (added != null)
+                    Text(S.f('added_on', {'d': fmtDay(added)}), textAlign: TextAlign.center, style: small),
                   if (!f.fromField) ...[
                     const SizedBox(height: 16),
                     FilledButton.icon(
@@ -76,6 +83,7 @@ class FeedDetailScreen extends StatelessWidget {
                       label: Text(S.t('bought_btn')),
                     ),
                   ],
+                  if (f.canBeField) ...[const SizedBox(height: 8), FieldLine(f)],
                 ]),
               ),
               SectionTitle(S.t('history')),

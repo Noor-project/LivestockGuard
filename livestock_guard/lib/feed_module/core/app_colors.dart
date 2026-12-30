@@ -1,20 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
-/// The brand colours. Screens do not use them directly: they ask
-/// `context.colors`, which also knows dark mode.
-class AppColors {
-  static const primary = Color(0xFF0B5F6B);
-  static const primaryDark = Color(0xFF073B40);
-  static const mist = Color(0xFFD9EBEC);
-  static const ivory = Color(0xFFF8F6ED);
-  static const border = Color(0xFFB7C5C8);
-  static const cautionText = Color.fromARGB(255, 103, 67, 1);
-  static const cautionTint = Color.fromARGB(255, 203, 154, 56);
-  static const riskText = Color.fromARGB(255, 79, 5, 1);
-}
+export '../../theme/app_colors.dart';
 
-/// Every colour the feed screens need, taken from the theme of the app, so the
-/// feed turns dark together with the other pages.
+/// Every colour the feed screens need. They come from AppColors and the theme of
+/// the app (lib/theme), so a new colour there also changes the feed.
 class FeedColors {
   final ColorScheme _scheme;
   const FeedColors(this._scheme);
@@ -45,16 +35,17 @@ class FeedColors {
   Color get chosenTab => AppColors.ivory;
   Color get onChosenTab => AppColors.primary;
 
-  // Status colours: always use with an icon and a word.
-  Color get good => _dark ? const Color(0xFF9AD9B1) : const Color(0xFF2D6044);
-  Color get goodTint => _dark ? const Color(0xFF1F3D2C) : const Color(0xFFE3F0E8);
+  // Status colours: always use with an icon and a word. On a dark page the light
+  // and the dark one of each pair change places, so the words stay readable.
+  Color get good => _dark ? AppColors.healthyTint : AppColors.healthyText;
+  Color get goodTint => _dark ? AppColors.healthyText : AppColors.healthyTint;
   Color get caution => AppColors.cautionText;
   Color get cautionTint => AppColors.cautionTint;
 
-  /// Orange: feed that is getting low. Red ([risk]) is for feed that is finished.
-  Color get warning => _dark ? const Color(0xFFFFB870) : const Color(0xFFC2540A);
-  Color get risk => _dark ? const Color(0xFFFFB4AB) : AppColors.riskText;
-  Color get riskTint => _dark ? const Color(0xFF5A211C) : const Color.fromARGB(255, 219, 148, 142);
+  /// Dark orange: feed that is getting low. Red ([risk]) is for feed that is finished.
+  Color get warning => _dark ? AppColors.cautionTint : AppColors.cautionSolid;
+  Color get risk => _dark ? AppColors.riskTint : AppColors.riskText;
+  Color get riskTint => _dark ? AppColors.riskText : AppColors.riskTint;
 
   /// Red when it is finished, orange when it is low, else [fine].
   Color forStock({required bool low, required int? days, required Color fine}) =>

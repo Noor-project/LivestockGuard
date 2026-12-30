@@ -59,7 +59,7 @@ void showNote(ScaffoldMessengerState messenger, String text, {bool bad = false, 
     content: Text(text, style: const TextStyle(fontSize: 15, color: Colors.white)),
     action: undo == null
         ? null
-        : SnackBarAction(label: S.t('undo'), textColor: const Color(0xFFFFB870), onPressed: undo),
+        : SnackBarAction(label: S.t('undo'), textColor: AppColors.cautionTint, onPressed: undo),
   ));
   if (undo == null) return;
   // Newer Flutter keeps a message with a button until it is tapped.
@@ -275,27 +275,10 @@ class StepperRow extends StatelessWidget {
         Expanded(
           child: Text(text,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.colors.primary)),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: context.colors.primary)),
         ),
         _button(context, Icons.add, onMore),
       ]);
-}
-
-/// Simple coloured bar, 0 to 1.
-class BarLine extends StatelessWidget {
-  final double value;
-  final Color? color;
-  const BarLine(this.value, {super.key, this.color});
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: LinearProgressIndicator(
-            value: value.clamp(0.0, 1.0).toDouble(),
-            minHeight: 12,
-            color: color ?? context.colors.primary,
-            backgroundColor: context.colors.mist),
-      );
 }
 
 /// Pill the farmer taps to choose one thing.
