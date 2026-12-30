@@ -57,9 +57,9 @@ class VaccinesDueScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: isDarkMode ? darkCard : primaryTeal,
         foregroundColor: Colors.white,
-        title: Text(
-          l10n.vaccinationTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+        title: const Text(
+          'Vaccines Due',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: ValueListenableBuilder(

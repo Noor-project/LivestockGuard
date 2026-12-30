@@ -862,7 +862,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.vaccinationTitle,
+              l10n.vaccines,
               style: const TextStyle(
                 color: ivory,
                 fontSize: 21,

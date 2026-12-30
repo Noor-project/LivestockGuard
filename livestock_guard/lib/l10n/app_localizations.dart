@@ -443,13 +443,13 @@ abstract class AppLocalizations {
   /// No description provided for @myAnimals.
   ///
   /// In en, this message translates to:
-  /// **'My animals'**
+  /// **'My Animals'**
   String get myAnimals;
 
   /// No description provided for @addAnimal.
   ///
   /// In en, this message translates to:
-  /// **'Add animal'**
+  /// **'Add Animal'**
   String get addAnimal;
 
   /// No description provided for @vaccines.
@@ -1262,11 +1262,11 @@ abstract class AppLocalizations {
   /// **'Save Animal'**
   String get saveAnimal;
 
-  /// No description provided for @vaccinationTitle.
+  /// No description provided for @vaccinesDueTitle.
   ///
   /// In en, this message translates to:
-  /// **'Vaccination'**
-  String get vaccinationTitle;
+  /// **'Vaccines Due'**
+  String get vaccinesDueTitle;
 
   /// No description provided for @vaccinationSubtitle.
   ///

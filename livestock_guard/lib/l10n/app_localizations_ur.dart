@@ -622,7 +622,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get saveAnimal => 'جانور محفوظ کریں';
 
   @override
-  String get vaccinationTitle => 'ویکسینیشن';
+  String get vaccinesDueTitle => 'واجب الادا ویکسینیشن';
 
   @override
   String get vaccinationSubtitle => 'اپنے جانوروں کو بیماریوں سے محفوظ رکھیں';
@@ -845,7 +845,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String vaccinationOverdueBy(int days, Object unit) {
-    return '$days $unit سے ویکسینیشن کی مدت گزر چکی ہے';
+    return '‏$days $unit سے ویکسینیشن کی مدت گزر چکی ہے';
   }
 
   @override
