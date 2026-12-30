@@ -479,7 +479,7 @@ abstract class AppLocalizations {
   /// No description provided for @lowFeed.
   ///
   /// In en, this message translates to:
-  /// **'Low feed'**
+  /// **'Feed alerts'**
   String get lowFeed;
 
   /// No description provided for @overdue.

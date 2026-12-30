@@ -202,7 +202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vaccinesDue => 'Vaccines due';
 
   @override
-  String get lowFeed => 'Low feed';
+  String get lowFeed => 'Feed alerts';
 
   @override
   String get overdue => 'Overdue';

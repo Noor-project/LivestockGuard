@@ -204,7 +204,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get vaccinesDue => 'ویکسین باقی';
 
   @override
-  String get lowFeed => 'چارہ کم';
+  String get lowFeed => 'چارہ ';
 
   @override
   String get overdue => 'تاخیر';

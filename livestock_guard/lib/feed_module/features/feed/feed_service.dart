@@ -225,11 +225,10 @@ class FeedService {
         same.fold<double>(0, (total, f) => total + f.dailyKg) / keep.kgPerUnit;
     final added = [for (final f in same) ?f.addedDate]..sort();
     batch.update(_items.doc(keep.id), {
-      'currentStock':
-          same.fold<double>(0, (total, f) => total + kgOf(f)) / keep.kgPerUnit,
+      'currentStock': keep.currentStock,
       'dailyUse': daily,
       'lowStockLimit': daily * keep.warnDays,
-      'stockDate': _at(now),
+      'stockDate': _at(DateTime.now()),
       'fromField': same.every((f) => f.fromField),
       if (added.isNotEmpty) 'addedDate': _at(added.last),
     });
