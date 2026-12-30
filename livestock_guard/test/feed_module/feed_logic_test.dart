@@ -14,6 +14,7 @@ import '../../lib/feed_module/features/feed/feed_constants.dart';
 import '../../lib/feed_module/features/feed/feed_item.dart';
 import '../../lib/feed_module/features/feed/animal_kinds.dart';
 import '../../lib/feed_module/features/feed/feed_needs.dart';
+import '../../lib/feed_module/features/feed/feed_store.dart';
 import '../../lib/feed_module/features/feed/feed_text.dart';
 
 final now = DateTime(2026, 12, 23, 8);
@@ -53,6 +54,11 @@ void main() {
   test('bags with another weight', () {
     expect(bags(2).afterBuying(5, 40, now).stock, 6); // 200 kg = 4 bags of 50 kg
     expect(bags(2).buyAmount(now, kgOfOne: 25), 26);
+    // The same 650 kg, bought in other units.
+    expect(bags(2).buyAmount(now, kgOfOne: 1, inUnit: 'kg'), 650);
+    expect(bags(2).buyAmount(now, kgOfOne: 40, inUnit: 'mann'), 17);
+    expect(bags(2).buyAmount(now, kgOfOne: 1000, inUnit: 'ton'), 0.7);
+    expect(bags(2).afterBuying(5, 40, now).stock, 6);
   });
 
   test('weight of bags is shown', () {
@@ -89,6 +95,25 @@ void main() {
     S.lang.value = 'en';
     expect(ready.name, 'Wheat straw (Bhusa)');
     expect(own.name, 'Mera chokar');
+  });
+
+  test('the same feed is known by every name', () {
+    for (final name in ['Wanda', 'wanda (mixed feed)', 'Mixed feed']) {
+      expect(FeedItem.guessKind(name), 'wanda');
+    }
+    expect(FeedItem.guessKind('wheat straw'), 'wheat_straw');
+    expect(FeedItem.guessKind('Bhusa'), 'wheat_straw');
+    expect(FeedItem.guessKind('Choker'), '');
+  });
+
+  test('a feed that was saved twice is found', () {
+    FeedItem f(String id, String name, String kind) => FeedItem(id: id, name: name, unit: 'kg', currentStock: 1, kind: kind);
+    final store = FeedStore.instance;
+    store.feeds = [f('a', 'Wanda', 'wanda'), f('b', 'Khal', 'cotton_cake'), f('c', 'Wanda', 'wanda')];
+    expect([for (final x in store.savedTwice) x.id], ['a', 'c']);
+    store.feeds = [f('a', 'Wanda', 'wanda'), f('b', 'Choker', ''), f('c', 'Dana', '')];
+    expect(store.savedTwice, isEmpty);
+    store.feeds = [];
   });
 
   test('need of one Sahiwal cow with 10 litres', () {
@@ -151,6 +176,26 @@ void main() {
     expect(_feed(100, date: DateTime(2026, 12, 23)).stockNow(now), 100); // same day
   });
 
+  test('without animals the stock stays the same', () {
+    final f = _feed(100, date: DateTime(2026, 12, 20)).countedFrom(now);
+    expect(f.stockNow(now), 100);
+    expect(f.eatenDays(now), isEmpty);
+    expect(f.dailyUse, 10);
+  });
+
+  test('maize next to wanda is an extra, khal without milk is not needed', () {
+    final need = FeedNeeds.fit(FeedNeeds.farm(const [HerdGroup(type: 'bull', count: 2)]), {'wanda', 'maize', 'cotton_cake'});
+    expect(need.containsKey('maize'), false);
+    expect(need['cotton_cake'] ?? 0, 0);
+  });
+
+  test('strong feeds help the milk more than straw', () {
+    double power(String kind) => feedKindOf(kind)!.milkPower;
+    expect(power('maize'), 1);
+    expect(power('wanda') > power('green_fodder'), true);
+    expect(power('green_fodder') > power('wheat_straw'), true);
+  });
+
   test('stock never goes below zero', () {
     final f = _feed(25, date: DateTime(2026, 12, 1));
     expect(f.stockNow(now), 0);
@@ -211,27 +256,47 @@ void main() {
     expect(animal('').feedKind(now), isNull);
   });
 
-  test('one list of animals: the count comes from there, the milk from here', () {
-    final counts = countAnimals([for (var i = 0; i < 3; i++) animal('Buffalo'), animal('Goat')], now);
-    expect(counts, {'nili_ravi': 3, 'goat': 1});
+  List<(String, int, double)> herdOf(List<FarmAnimal> animals, List<MilkInfo> milk) =>
+      [for (final g in buildHerd(animals, milk, now)) (g.type, g.count, g.milkLitres)];
+  FarmAnimal buffalo(String id, {String sex = 'Female'}) => FarmAnimal(id: id, name: id, species: 'Buffalo', sex: sex);
+  MilkInfo gives(String id, double litres) =>
+      MilkInfo(animalId: id, type: 'nili_ravi', milking: litres > 0 ? 1 : 0, litres: litres);
 
-    final untold = buildHerd(counts, const []);
-    expect([for (final g in untold) (g.type, g.count, g.milkLitres)], [('nili_ravi', 3, 0.0), ('goat', 1, 0.0)]);
-
-    final told = buildHerd(counts, const [MilkInfo(type: 'nili_ravi', milking: 2, litres: 8)]);
-    expect([for (final g in told) (g.type, g.count, g.milkLitres)],
-        [('nili_ravi', 2, 8.0), ('nili_ravi', 1, 0.0), ('goat', 1, 0.0)]);
-
-    // An animal was sold: never more milking animals than there are.
-    final sold = buildHerd({'nili_ravi': 1}, const [MilkInfo(type: 'nili_ravi', milking: 2, litres: 8)]);
-    expect(sold.single.count, 1);
+  test('every animal has its own milk', () {
+    final farm = [buffalo('a'), buffalo('b'), buffalo('c'), animal('Goat')];
+    expect(herdOf(farm, const []), [('nili_ravi', 3, 0.0), ('goat', 1, 0.0)]);
+    expect(herdOf(farm, [gives('a', 10), gives('b', 8), gives('c', 0)]),
+        [('nili_ravi', 1, 10.0), ('nili_ravi', 1, 8.0), ('nili_ravi', 1, 0.0), ('goat', 1, 0.0)]);
+    // The same milk is one group; a sold animal does not count any more.
+    expect(herdOf([buffalo('a'), buffalo('b')], [gives('a', 9), gives('b', 9), gives('sold', 9)]), [('nili_ravi', 2, 9.0)]);
   });
 
-  test('old herd records still tell the milk', () {
-    final old = MilkInfo.fromMap('x', {'type': 'sahiwal', 'count': 5, 'milkLitres': 10});
-    expect((old.milking, old.litres), (5, 10.0));
-    expect(MilkInfo.fromMap('x', {'type': 'sahiwal', 'count': 5, 'milkLitres': 0}).milking, 0);
-    final both = MilkInfo.of('sahiwal', [old, const MilkInfo(type: 'sahiwal', milking: 5, litres: 6)])!;
+  test('males and calves are not asked for milk', () {
+    final farm = [buffalo('b'), buffalo('a'), buffalo('m', sex: 'Male'), animal('Goat'), animal('Buffalo', birth: DateTime(2026, 3, 1))];
+    expect([for (final a in milkAnimals(farm, now)) a.id], ['a', 'b']);
+    // Females come in when they are 2 years old. Before that they eat, but
+    // nobody asks for milk, and an old "2 give milk" is never put on them.
+    FarmAnimal born(DateTime d) => animal('Buffalo', birth: d);
+    expect(milkAnimals([born(DateTime(2026, 7, 10)), born(DateTime(2026, 1, 10))], now), isEmpty);
+    expect(milkAnimals([born(DateTime(2025, 1, 10))], now), isEmpty);
+    expect(milkAnimals([born(DateTime(2024, 12, 10))], now).length, 1);
+    const old = MilkInfo(type: 'nili_ravi', milking: 2, litres: 10);
+    expect([for (final g in buildHerd([buffalo('a'), born(DateTime(2025, 1, 10))], const [old], now)) (g.count, g.milkLitres)],
+        [(1, 10.0), (1, 0.0)]);
+  });
+
+  test('old records per kind count until every animal is told', () {
+    final old = MilkInfo.fromMap('x', {'type': 'nili_ravi', 'milking': 2, 'milkLitres': 10});
+    final farm = [buffalo('a'), buffalo('b'), buffalo('c')];
+    expect(herdOf(farm, [old]), [('nili_ravi', 2, 10.0), ('nili_ravi', 1, 0.0)]);
+    expect(herdOf(farm, [old, gives('a', 12)]), [('nili_ravi', 1, 12.0), ('nili_ravi', 1, 10.0), ('nili_ravi', 1, 0.0)]);
+    expect(herdOf(farm, [old, gives('a', 12), gives('b', 10), gives('c', 5)]),
+        [('nili_ravi', 1, 12.0), ('nili_ravi', 1, 10.0), ('nili_ravi', 1, 5.0)]);
+    expect(herdOf([buffalo('a')], [old]), [('nili_ravi', 1, 10.0)]); // never more than there are
+    final oldest = MilkInfo.fromMap('y', {'type': 'sahiwal', 'count': 5, 'milkLitres': 10});
+    expect((oldest.milking, oldest.litres), (5, 10.0));
+    expect(MilkInfo.fromMap('y', {'type': 'sahiwal', 'count': 5, 'milkLitres': 0}).milking, 0);
+    final both = MilkInfo.ofKind('sahiwal', [oldest, const MilkInfo(type: 'sahiwal', milking: 5, litres: 6)])!;
     expect((both.milking, both.litres), (10, 8.0));
   });
 
@@ -249,6 +314,21 @@ void main() {
     ReminderRow row(String title, bool active, int day) =>
         ReminderRow(title: title, dueDate: null, active: active, doneAt: DateTime(2026, 12, day));
     expect([for (final r in doneRows([row('a', false, 1), row('b', true, 2), row('c', false, 3)])) r.title], ['c', 'a']);
+  });
+
+  test('a deleted feed is not shown as done', () {
+    ReminderRow row(String id) => ReminderRow(title: id, dueDate: null, active: false, sourceId: id);
+    expect([for (final r in doneRows([row('gone'), row('w')], exists: (r) => r.sourceId == 'w')) r.title], ['w']);
+    expect(doneRows([row('gone')], exists: (_) => false), isEmpty);
+  });
+
+  test('no alert for the vaccination of a removed animal', () {
+    final all = [
+      dose('a', due: DateTime(2026, 12, 23)),
+      dose('b', due: DateTime(2026, 12, 23), tag: 'G7'),
+    ];
+    expect([for (final r in vaccinesOfHerd(all, ['G7'])) r.id], ['b']);
+    expect(vaccinesOfHerd(all, const []), isEmpty);
   });
 
   test('home page shows both kinds, the most urgent first', () {

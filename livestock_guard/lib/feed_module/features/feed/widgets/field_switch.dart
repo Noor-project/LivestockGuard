@@ -25,25 +25,27 @@ class FieldSwitch extends StatelessWidget {
       );
 }
 
+/// Saves "it comes from my own field". Stock that is written is removed then, so
+/// it asks first. True when it was saved.
+Future<bool> changeField(BuildContext context, FeedItem item, bool on) async {
+  final now = DateTime.now();
+  if (on && item.stockNow(now) > 0) {
+    final ok = await confirm(context,
+        title: S.t('from_field'), text: S.f('field_clear', {'q': fmtStock(item, now)}), yes: S.t('yes'));
+    if (!ok || !context.mounted) return false;
+  }
+  return runSave(context, () => FeedService.instance.setFromField(item, on));
+}
+
 /// The same question on the page of a feed. It is saved at once.
 class FieldLine extends StatelessWidget {
   final FeedItem item;
   const FieldLine(this.item, {super.key});
 
-  Future<void> _change(BuildContext context, bool on) async {
-    final now = DateTime.now();
-    if (on && item.stockNow(now) > 0) {
-      final ok = await confirm(context,
-          title: S.t('from_field'), text: S.f('field_clear', {'q': fmtStock(item, now)}), yes: S.t('yes'));
-      if (!ok || !context.mounted) return;
-    }
-    await runSave(context, () => FeedService.instance.setFromField(item, on));
-  }
-
   @override
   Widget build(BuildContext context) => SwitchListTile(
         value: item.fromField,
-        onChanged: (on) => _change(context, on),
+        onChanged: (on) => changeField(context, item, on),
         contentPadding: EdgeInsets.zero,
         title: Text(S.t('q_field'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
       );

@@ -15,7 +15,14 @@ class AlertStore extends ChangeNotifier {
   AlertStore._();
   static final AlertStore instance = AlertStore._();
 
-  List<VaccineRecord> vaccines = [];
+  List<VaccineRecord> _allVaccines = [];
+
+  /// Only of animals that are still on the farm.
+  List<VaccineRecord> get vaccines {
+    final feed = FeedStore.instance;
+    return feed.animalsReady ? vaccinesOfHerd(_allVaccines, feed.animals.map((a) => a.tag)) : _allVaccines;
+  }
+
   bool _vaccinesIn = false;
 
   Map<String, ReminderRow> _saved = {};
@@ -35,7 +42,7 @@ class AlertStore extends ChangeNotifier {
     if (_subs.isNotEmpty) return;
     FeedStore.instance.addListener(_changed);
     _listen(VaccineNames.collection, (docs) {
-      vaccines = docs.map(VaccineRecord.fromDoc).toList();
+      _allVaccines = docs.map(VaccineRecord.fromDoc).toList();
       _vaccinesIn = true;
     });
     _listen('reminders', (docs) {
@@ -72,7 +79,7 @@ class AlertStore extends ChangeNotifier {
     FeedStore.instance.removeListener(_changed);
     final old = [..._subs];
     _subs.clear();
-    vaccines = [];
+    _allVaccines = [];
     _saved = {};
     _vaccinesIn = false;
     _savedIn = false;
@@ -91,7 +98,7 @@ class AlertStore extends ChangeNotifier {
 
   /// Everything that needs attention now, the most urgent first.
   List<FarmAlert> get alerts => buildAlerts(
-      feeds: FeedStore.instance.feeds, vaccines: vaccines, animalNames: _names, now: DateTime.now());
+      feeds: FeedStore.instance.feedsInUse, vaccines: vaccines, animalNames: _names, now: DateTime.now());
 
   /// Tag -> name, from the Animals page.
   Map<String, String> get _names => {
@@ -102,8 +109,13 @@ class AlertStore extends ChangeNotifier {
   /// How many vaccines are due, for the card on the Home page.
   int get vaccinesDue => countDue(vaccines, DateTime.now());
 
-  /// Reminders that are done, the newest first.
-  List<ReminderRow> get done => doneRows(_saved.values);
+  /// Reminders that are done, the newest first. Nothing about a feed, a
+  /// vaccination or an animal that was deleted.
+  List<ReminderRow> get done {
+    final feeds = {for (final f in FeedStore.instance.feedsInUse) f.id};
+    final doses = {for (final v in vaccines) v.id};
+    return doneRows(_saved.values, exists: (r) => (r.isFeed ? feeds : doses).contains(r.sourceId));
+  }
 
   /// The name of the animal, or its tag when the name is not known.
   String animalOf(VaccineRecord r) => _names[r.animalTag] ?? r.animalTag;
@@ -114,7 +126,8 @@ class AlertStore extends ChangeNotifier {
   bool _refused = false; // do not ask again and again when the rules say no
 
   Future<void> _syncReminders() async {
-    if (!_savedIn || _writing || _refused) return;
+    // Without the animals it is not known which vaccinations still count.
+    if (!_savedIn || _writing || _refused || !FeedStore.instance.animalsSure) return;
     final change = reminderChanges(_saved, alerts, feedsIn: FeedStore.instance.ready, vaccinesIn: _vaccinesIn);
     if (change.open.isEmpty && change.close.isEmpty) return;
     _writing = true;

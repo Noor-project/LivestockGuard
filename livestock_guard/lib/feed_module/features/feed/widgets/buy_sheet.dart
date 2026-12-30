@@ -10,6 +10,7 @@ import 'bag_weight.dart';
 import 'date_row.dart';
 import 'field_switch.dart';
 import 'picture.dart';
+import 'unit_menu.dart';
 
 /// The farmer writes how much he REALLY bought. Nothing is filled in for him:
 /// only this number goes into the stock, and the alerts follow the new stock.
@@ -25,8 +26,13 @@ class _BuySheet extends StatefulWidget {
 class _BuySheetState extends State<_BuySheet> {
   final _qty = TextEditingController();
   final _price = TextEditingController();
-  /// Of THIS purchase: first the same as last time, 0 when that is not known.
-  late double _kg = bagKnown(widget.item) ? bagKgOf(widget.item) : 0;
+
+  /// What it was bought in: first the unit of the stock, he can change it.
+  late String _unit = widget.item.unit;
+
+  /// Kilograms in one of them: first the same as last time, 0 when that is not
+  /// known.
+  late double _kg = _usualKg;
   bool _noWeight = false;
   DateTime _date = DateTime.now();
   bool _saving = false;
@@ -38,6 +44,18 @@ class _BuySheetState extends State<_BuySheet> {
     _price.dispose();
     super.dispose();
   }
+
+  double get _usualKg {
+    final f = widget.item;
+    if (_unit == f.unit) return bagKnown(f) ? bagKgOf(f) : 0;
+    return hasOwnWeight(_unit) ? 0 : kKgPerUnit[_unit] ?? 1;
+  }
+
+  void _setUnit(String u) => setState(() {
+        _unit = u;
+        _kg = _usualKg;
+        _noWeight = false;
+      });
 
   void _step(int by) {
     final v = parseNum(_qty.text) + by;
@@ -60,19 +78,28 @@ class _BuySheetState extends State<_BuySheet> {
     final result = f.afterBuying(q, _kg, DateTime.now());
     if (!await amountIsRight(context, feed: f.name, days: result.days) || !mounted) return;
     final text = [
-      S.f('buy_saved', {'q': fmtQty(q, f.unit), 'f': f.name}),
+      S.f('buy_saved', {'q': fmtQty(q, _unit), 'f': f.name}),
       if (result.days != null) S.f('after_days', {'d': result.days!}),
     ].join(' ');
     setState(() => _saving = true);
     final service = FeedService.instance;
     final id = service.newPurchaseId();
     final kg = _kg;
+    final unit = _unit;
     final ok = await runSave(
       context,
-      () => service.buy(f, q, kgOfOne: kg, priceOfOne: parseNum(_price.text), date: _date, id: id),
+      () => service.buy(f, q, unit: unit, kgOfOne: kg, priceOfOne: parseNum(_price.text), date: _date, id: id),
       done: text,
       undo: () => service.undoPurchase(id, f, q, kgOfOne: kg),
     );
+    if (!mounted) return;
+    ok ? Navigator.pop(context) : setState(() => _saving = false);
+  }
+
+  /// Not bought at all: it comes from his own field every day.
+  Future<void> _field() async {
+    setState(() => _saving = true);
+    final ok = await changeField(context, widget.item, true);
     if (!mounted) return;
     ok ? Navigator.pop(context) : setState(() => _saving = false);
   }
@@ -90,9 +117,9 @@ class _BuySheetState extends State<_BuySheet> {
   Widget build(BuildContext context) {
     final f = widget.item;
     final now = DateTime.now();
-    final unit = S.t(f.unit);
+    final unit = S.t(_unit);
     final q = parseNum(_qty.text), price = parseNum(_price.text);
-    final advice = _kg > 0 ? f.buyAmount(now, kgOfOne: _kg) : 0.0;
+    final advice = _kg > 0 ? f.buyAmount(now, kgOfOne: _kg, inUnit: _unit) : 0.0;
     return SheetBody(title: S.line('${f.name}: ${S.t('how_much')}'), children: [
       Row(children: [
         Picture(f.kind, size: 52),
@@ -102,6 +129,15 @@ class _BuySheetState extends State<_BuySheet> {
         ),
       ]),
       const SizedBox(height: 16),
+      if (f.canBeField)
+        FieldSwitch(
+          value: false,
+          onChanged: (_) {
+            if (!_saving) _field();
+          },
+        ),
+      UnitMenu(unit: _unit, onChanged: _setUnit),
+      const SizedBox(height: 12),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _round(Icons.remove, q > 0 ? () => _step(-1) : null, S.t('one_less')),
         const SizedBox(width: 10),
@@ -120,11 +156,11 @@ class _BuySheetState extends State<_BuySheet> {
       ]),
       if (advice > 0) ...[
         const SizedBox(height: 8),
-        Text(S.f('buy_tip', {'q': fmtQty(advice, f.unit), 'd': kTargetDays}), style: Theme.of(context).textTheme.bodySmall),
+        Text(S.f('buy_tip', {'q': fmtQty(advice, _unit), 'd': kTargetDays}), style: Theme.of(context).textTheme.bodySmall),
       ],
-      if (hasOwnWeight(f.unit)) ...[
+      if (hasOwnWeight(_unit)) ...[
         const SizedBox(height: 16),
-        BagWeight(unit: f.unit, kg: _kg, missing: _noWeight, onChanged: (v) => setState(() => _kg = v)),
+        BagWeight(key: ValueKey(_unit), unit: _unit, kg: _kg, missing: _noWeight, onChanged: (v) => setState(() => _kg = v)),
       ],
       const SizedBox(height: 16),
       DateRow(date: _date, onChanged: (d) => setState(() => _date = d)),
@@ -140,7 +176,7 @@ class _BuySheetState extends State<_BuySheet> {
       SaveButton(
         saving: _saving,
         onPressed: _save,
-        label: q > 0 ? S.f('buy_save', {'q': fmtQty(q, f.unit)}) : S.t('save'),
+        label: q > 0 ? S.f('buy_save', {'q': fmtQty(q, _unit)}) : S.t('save'),
       ),
     ]);
   }
@@ -152,8 +188,8 @@ class _BuySheetState extends State<_BuySheet> {
     final low = days != null && days <= f.warnDays;
     return NoteBox(
       [
-        if (hasOwnWeight(f.unit)) S.line('${fmtQty(q, f.unit)} × ${fmtKg(_kg)} = ${fmtKg(q * _kg)}'),
-        S.f('after_buy', {'q': fmtIn(r.stock, f, _kg)}),
+        if (hasOwnWeight(_unit)) S.line('${fmtQty(q, _unit)} × ${fmtKg(_kg)} = ${fmtKg(q * _kg)}'),
+        S.f('after_buy', {'q': fmtIn(r.stock, f, _unit == f.unit ? _kg : bagKgOf(f))}),
         if (days != null) S.f('after_days', {'d': days}),
         if (days != null) low ? S.t('still_low') : S.f('next_alert', {'d': days - f.warnDays}),
         if (price > 0) S.line('${S.t('total')}: ${fmtMoney(price * q)}'),

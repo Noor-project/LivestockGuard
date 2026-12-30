@@ -60,6 +60,24 @@ class FeedItem {
   FeedKind? get feedKind => feedKindOf(kind);
   double get dailyKg => dailyUse * kgPerUnit;
 
+  /// The same feed with its stock counted from [day] on. Used while the farm has
+  /// no animals: nothing is eaten, so no days are taken off.
+  FeedItem countedFrom(DateTime day) => FeedItem(
+        id: id,
+        name: savedName,
+        unit: unit,
+        currentStock: currentStock,
+        dailyUse: dailyUse,
+        warnDays: warnDays,
+        kind: kind,
+        kgPerUnit: kgPerUnit,
+        bagKg: bagKg,
+        stockDate: day,
+        checkedDate: checkedDate,
+        addedDate: addedDate,
+        fromField: fromField,
+      );
+
   /// Days that have ended since the stock was last brought up to date.
   int daysPassed(DateTime now) {
     if (fromField || stockDate == null || dailyUse <= 0) return 0;
@@ -119,11 +137,11 @@ class FeedItem {
   }
 
   /// Suggestion only: how much lasts kTargetDays. [kgOfOne] is for bags that
-  /// weigh something else than the ones in stock.
-  double buyAmount(DateTime now, {double? kgOfOne}) {
+  /// weigh something else than the ones in stock, [inUnit] for another unit.
+  double buyAmount(DateTime now, {double? kgOfOne, String? inUnit}) {
     final need = (dailyUse * kTargetDays - stockNow(now)) * kgPerUnit / (kgOfOne ?? kgPerUnit);
     if (need <= 0.0001) return 0;
-    return unit == 'ton' ? (need * 10 - 0.001).ceilToDouble() / 10 : (need - 0.001).ceilToDouble();
+    return (inUnit ?? unit) == 'ton' ? (need * 10 - 0.001).ceilToDouble() / 10 : (need - 0.001).ceilToDouble();
   }
 
   factory FeedItem.fromDoc(FeedDoc d) {
@@ -141,6 +159,7 @@ class FeedItem {
       unit: unit,
       currentStock: _d(m['currentStock']),
       dailyUse: daily,
+      warnDays: m['warnDays'] is num ? (m['warnDays'] as num).toInt().clamp(kMinWarnDays, kMaxWarnDays).toInt() : kDefaultWarnDays,
       kind: kind.isNotEmpty ? kind : guessKind(_s(m['name'])),
       kgPerUnit: kgPer > 0 ? kgPer : (kKgPerUnit[unit] ?? 1),
       bagKg: _d(m['bagKg']),
@@ -156,7 +175,10 @@ class FeedItem {
     final n = name.trim().toLowerCase();
     if (n.isEmpty) return '';
     for (final k in kFeedCatalog) {
-      if (S.all(k.key).any((t) => t.toLowerCase() == n || t.toLowerCase().contains('($n)'))) return k.key;
+      for (final t in S.all(k.key).map((t) => t.toLowerCase())) {
+        // "wheat straw", "bhusa" and "wheat straw (bhusa)" are all the same.
+        if (t == n || t.contains('($n)') || t.split(' (').first == n) return k.key;
+      }
     }
     return '';
   }

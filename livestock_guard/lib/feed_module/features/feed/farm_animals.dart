@@ -5,15 +5,17 @@ import 'animal_kinds.dart';
 /// One animal from the Animals page (collection "animals"). Only read here, so
 /// the farmer adds every animal once.
 class FarmAnimal {
+  final String id; // of the record in "animals"
   final String tag;
   final String name;
   final String species; // Cattle, Buffalo or Goat
   final String sex; // Female or Male
   final String breed; // written by the farmer, may be empty
   final DateTime? birth;
-  const FarmAnimal({this.tag = '', this.name = '', required this.species, this.sex = '', this.breed = '', this.birth});
+  const FarmAnimal({this.id = '', this.tag = '', this.name = '', required this.species, this.sex = '', this.breed = '', this.birth});
 
-  factory FarmAnimal.fromMap(Map<String, dynamic> m) => FarmAnimal(
+  factory FarmAnimal.fromMap(Map<String, dynamic> m, {String id = ''}) => FarmAnimal(
+        id: id,
         tag: '${m['tag'] ?? ''}'.trim().toUpperCase(),
         name: '${m['name'] ?? ''}',
         species: '${m['species'] ?? ''}',
@@ -33,6 +35,17 @@ class FarmAnimal {
   /// Calves younger than this live on milk and get no feed of their own.
   static const milkFedMonths = 6;
 
+  /// Cows and buffaloes have their first calf at 2 to 3 years; before that they
+  /// give no milk.
+  static const firstMilkMonths = 24;
+
+  /// Old enough and of a kind that gives milk. Without a date of birth the app
+  /// cannot know, so it asks.
+  bool canGiveMilk(DateTime now) {
+    final kind = feedKind(now);
+    return kind != null && animalKindOf(kind).givesMilk && (monthsOld(now) ?? firstMilkMonths) >= firstMilkMonths;
+  }
+
   /// The kind the feed is worked out for. Null: this animal is not counted.
   String? feedKind(DateTime now) {
     final s = species.toLowerCase();
@@ -51,26 +64,39 @@ class FarmAnimal {
   }
 }
 
-/// What the Animals page does not know: how many of one kind give milk, and how
-/// much. Collection: feedHerd, one record per kind.
+/// What the Animals page does not know: does this animal give milk, and how
+/// much. Collection: feedHerd, one record per animal.
+///
+/// Older versions kept one record per kind ("2 buffaloes, 10 litres each"),
+/// without [animalId]. It counts for the animals that are not told one by one.
 class MilkInfo {
   final String id;
+  final String animalId; // empty in old records
   final String type;
-  final int milking;
+  final int milking; // 1 or 0; more in old records
   final double litres; // one animal, per day
-  const MilkInfo({this.id = '', required this.type, required this.milking, required this.litres});
+  const MilkInfo({this.id = '', this.animalId = '', required this.type, required this.milking, required this.litres});
 
   factory MilkInfo.fromMap(String id, Map<String, dynamic> m) {
     double number(Object? v) => v is num ? v.toDouble() : 0;
     final litres = number(m['milkLitres']);
-    // Old records had the whole group: all of them gave milk, or none.
+    // The oldest records had the whole group: all of them gave milk, or none.
     final milking = m['milking'] ?? (litres > 0 ? m['count'] : 0);
-    return MilkInfo(id: id, type: '${m['type'] ?? ''}', milking: number(milking).toInt(), litres: litres);
+    return MilkInfo(
+        id: id,
+        animalId: '${m['animalId'] ?? ''}',
+        type: '${m['type'] ?? ''}',
+        milking: number(milking).toInt(),
+        litres: litres);
   }
 
-  /// Old records can have the same kind more than once.
-  static MilkInfo? of(String type, List<MilkInfo> all) {
-    final same = all.where((m) => m.type == type).toList();
+  /// What was told about one animal. Null: nothing yet, so the app asks.
+  static MilkInfo? ofAnimal(FarmAnimal a, List<MilkInfo> all) =>
+      all.where((m) => m.animalId.isNotEmpty && m.animalId == a.id).firstOrNull;
+
+  /// The old record of a whole kind. There can be more than one.
+  static MilkInfo? ofKind(String type, List<MilkInfo> all) {
+    final same = all.where((m) => m.animalId.isEmpty && m.type == type).toList();
     if (same.isEmpty) return null;
     if (same.length == 1) return same.first;
     final milking = same.fold(0, (n, m) => n + m.milking);
@@ -79,25 +105,49 @@ class MilkInfo {
   }
 }
 
-/// Kind -> how many, in the order the screens show them.
-Map<String, int> countAnimals(List<FarmAnimal> animals, DateTime now) {
-  final found = <String, int>{};
-  for (final a in animals) {
-    final kind = a.feedKind(now);
-    if (kind != null) found[kind] = (found[kind] ?? 0) + 1;
-  }
-  return {for (final k in kAnimalKinds) k.key: ?found[k.key]};
-}
+/// The animals that can give milk (cows and buffaloes, no males or young ones),
+/// by name.
+List<FarmAnimal> milkAnimals(List<FarmAnimal> animals, DateTime now) => [
+      for (final a in animals)
+        if (a.canGiveMilk(now)) a,
+    ]..sort((a, b) => '${a.name} ${a.tag}'.toLowerCase().compareTo('${b.name} ${b.tag}'.toLowerCase()));
 
-/// The herd the feed is worked out for. Animals that give milk and animals that
-/// do not are separate groups, because they eat different amounts.
-List<HerdGroup> buildHerd(Map<String, int> counts, List<MilkInfo> milk) {
+/// The herd the feed is worked out for. Animals of one kind with the same milk
+/// are one group, because they eat the same.
+List<HerdGroup> buildHerd(List<FarmAnimal> animals, List<MilkInfo> milk, DateTime now) {
   final out = <HerdGroup>[];
-  counts.forEach((type, count) {
-    final info = animalKindOf(type).givesMilk ? MilkInfo.of(type, milk) : null;
-    final milking = info == null || info.litres <= 0 ? 0 : info.milking.clamp(0, count).toInt();
-    if (milking > 0) out.add(HerdGroup(type: type, count: milking, milkLitres: info!.litres));
-    if (count > milking) out.add(HerdGroup(type: type, count: count - milking));
-  });
+  for (final kind in kAnimalKinds) {
+    final mine = animals.where((a) => a.feedKind(now) == kind.key).toList();
+    if (mine.isEmpty) continue;
+    final byLitres = <double, int>{};
+    void add(double litres, int n) {
+      if (n > 0) byLitres[litres] = (byLitres[litres] ?? 0) + n;
+    }
+
+    var untold = mine.where((a) => a.canGiveMilk(now)).length;
+    add(0, mine.length - untold);
+    if (untold > 0) {
+      var toldMilking = 0;
+      for (final a in mine.where((a) => a.canGiveMilk(now))) {
+        final info = MilkInfo.ofAnimal(a, milk);
+        if (info == null) continue;
+        untold--;
+        final gives = info.milking > 0 && info.litres > 0;
+        if (gives) toldMilking++;
+        add(gives ? info.litres : 0, 1);
+      }
+      // "2 give milk" from an old record: the ones that are not named yet.
+      final old = MilkInfo.ofKind(kind.key, milk);
+      if (old != null && old.litres > 0) {
+        final left = (old.milking - toldMilking).clamp(0, untold).toInt();
+        add(old.litres, left);
+        untold -= left;
+      }
+    }
+    add(0, untold);
+    for (final litres in byLitres.keys.toList()..sort((a, b) => b.compareTo(a))) {
+      out.add(HerdGroup(type: kind.key, count: byLitres[litres]!, milkLitres: litres));
+    }
+  }
   return out;
 }

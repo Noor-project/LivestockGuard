@@ -16,6 +16,7 @@ import 'features/feed/feed_service.dart';
 import 'features/feed/feed_store.dart';
 import 'features/feed/feed_tab.dart';
 import 'features/feed/herd_tab.dart';
+import 'features/feed/low_feed_screen.dart';
 import 'features/home/home_tab.dart';
 
 export 'features/alerts/reminders_screen.dart' show RemindersScreen;
@@ -25,7 +26,8 @@ export 'features/alerts/reminders_screen.dart' show RemindersScreen;
 ///   await FeedModule.init(farmId: farmId);   // after login
 ///   await FeedModule.stop();                 // before logout
 ///   const FeedModule()              // the page of the Schedule tab
-///   openFeed(context)               // from "Low feed" or "Feed stock"
+///   openLowFeed(context)            // "Low feed" card: only what is low
+///   openFeed(context, tab: 2)       // "Feed stock" action: every feed
 ///   const LowFeedNumber()           // the number on the "Low feed" card
 ///   const VaccineDueNumber()        // the number on the "Vaccines due" card
 ///   const FeedAttention()           // rows for "Needs attention today": low
@@ -108,7 +110,7 @@ class FeedModule extends StatefulWidget {
     // Before the data has arrived an empty list would delete every alert.
     final alerts = AlertStore.instance;
     if (!store.ready || !alerts.settled) return;
-    PhoneAlarms.sync(buildAlarmPlan(store.feeds, DateTime.now(),
+    PhoneAlarms.sync(buildAlarmPlan(store.feedsInUse, DateTime.now(),
         vaccines: openVaccines(alerts.vaccines), animalOf: alerts.animalOf));
   }
 
@@ -233,6 +235,9 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
 Future<void> openFeed(BuildContext context, {int tab = 0}) =>
     openScreen<void>(context, FeedModule(startTab: tab, showBack: true));
 
+/// Only the feeds that are running low.
+Future<void> openLowFeed(BuildContext context) => openScreen<void>(context, const LowFeedScreen());
+
 /// How many feeds are low now. Use it in place of a fixed number.
 class LowFeedNumber extends StatelessWidget {
   final TextStyle? style;
@@ -302,7 +307,7 @@ class FeedAttention extends StatelessWidget {
             for (final (i, a) in alerts.indexed) ...[
               if (i > 0) const SizedBox(height: 12),
               _card(context, a.isVaccine ? Icons.vaccines_outlined : Icons.grass, a.title(lang), a.subtitle(lang),
-                  _chip(context, a, lang), a.isVaccine ? onVaccineTap : () => openFeed(context)),
+                  _chip(context, a, lang), a.isVaccine ? onVaccineTap : () => openLowFeed(context)),
             ],
           ]);
         },

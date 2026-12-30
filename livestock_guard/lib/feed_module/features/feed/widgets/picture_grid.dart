@@ -9,7 +9,10 @@ class PictureGrid extends StatelessWidget {
   final String? selected;
   final ValueChanged<String> onPick;
   final int columns;
-  const PictureGrid({super.key, this.columns = 3, required this.kinds, required this.selected, required this.onPick});
+
+  /// The ones the farmer has already added; they are marked.
+  final Set<String> have;
+  const PictureGrid({super.key, this.columns = 3, this.have = const {}, required this.kinds, required this.selected, required this.onPick});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -42,6 +45,10 @@ class PictureGrid extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: columns > 3 ? 13 : 14, height: 1.3, fontWeight: FontWeight.w700, color: on ? context.colors.onPrimary : context.colors.text)),
+              if (have.contains(kind))
+                Text(S.t('added_already'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, height: 1.3, color: on ? context.colors.onPrimary : context.colors.good)),
             ]),
           ),
         ),

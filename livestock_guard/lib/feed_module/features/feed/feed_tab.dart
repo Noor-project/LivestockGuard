@@ -6,9 +6,11 @@ import '../../core/ui.dart';
 import 'feed_detail_screen.dart';
 import 'feed_form_screen.dart';
 import 'feed_item.dart';
+import 'feed_store.dart';
 import 'feed_text.dart';
 import 'store_view.dart';
 import 'widgets/buy_sheet.dart';
+import 'widgets/join_card.dart';
 import 'widgets/picture.dart';
 
 /// All feeds in one list: stock, days left and one button, "I bought it".
@@ -34,6 +36,7 @@ class FeedTab extends StatelessWidget {
         body: StoreView(
           builder: (context, store) => PageBody(children: [
             const StoreProblem(),
+            JoinCard(store),
             if (store.feeds.isEmpty)
               EmptyState(icon: Icons.grass, title: S.t('no_feed_title'), text: S.t('no_feed_text'))
             else
@@ -42,7 +45,7 @@ class FeedTab extends StatelessWidget {
                 child: Column(children: [
                   for (final (i, f) in store.feeds.indexed) ...[
                     if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: context.colors.border),
-                    _FeedRow(f),
+                    FeedRow(f),
                   ],
                 ]),
               ),
@@ -53,15 +56,15 @@ class FeedTab extends StatelessWidget {
 
 /// One feed in one short line. The feed that ends first is at the top. A tap
 /// opens its own page with everything else.
-class _FeedRow extends StatelessWidget {
+class FeedRow extends StatelessWidget {
   final FeedItem f;
-  const _FeedRow(this.f);
+  const FeedRow(this.f, {super.key});
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final days = f.daysLeft(now);
-    final low = f.isLow(now);
+    final low = f.isLow(now) && !FeedStore.instance.notNeeded(f);
     final color = context.colors.forStock(low: low, days: days, fine: context.colors.good);
     final theme = Theme.of(context).textTheme;
     return InkWell(
@@ -79,7 +82,7 @@ class _FeedRow extends StatelessWidget {
                 Row(children: [
                   if (low) ...[Icon(Icons.warning_amber_rounded, size: 18, color: color), const SizedBox(width: 4)],
                   Flexible(
-                    child: Text(days != null ? fmtLeft(days) : S.t('no_daily'),
+                    child: Text(days != null ? fmtLeft(days) : noDailyText(f),
                         style: theme.titleMedium?.copyWith(color: color)),
                   ),
                 ]),

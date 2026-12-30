@@ -53,6 +53,13 @@ class VaccineRecord {
       };
 }
 
+/// Without the vaccinations of animals that were removed from the farm: their
+/// records stay in Firestore, but nobody has to be vaccinated any more.
+List<VaccineRecord> vaccinesOfHerd(List<VaccineRecord> all, Iterable<String> tags) {
+  final here = tags.toSet();
+  return all.where((r) => r.animalTag.isEmpty || here.contains(r.animalTag)).toList();
+}
+
 /// The vaccinations that still have to be given and are due within
 /// [kVaccineWarnDays] days, or are late already.
 List<VaccineRecord> dueVaccines(List<VaccineRecord> all, DateTime now) =>

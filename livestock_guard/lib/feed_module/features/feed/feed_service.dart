@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'farm_animals.dart';
-import 'feed_constants.dart';
 import 'feed_item.dart';
 import 'feed_store.dart';
 
@@ -22,6 +22,16 @@ class FeedService {
   /// Empty until FeedModule.init(farmId: ...) has been called.
   String farmId = '';
 
+  /// The farm of the person who is logged in, asked from the server. Null: he
+  /// has none yet. Throws without internet, so "no farm" is never a guess.
+  Future<String?> findFarm() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) throw StateError('not logged in');
+    const server = GetOptions(source: Source.server);
+    final farms = await _db.collection('farms').where('ownerId', isEqualTo: uid).limit(1).get(server);
+    return farms.docs.isEmpty ? null : farms.docs.first.id;
+  }
+
   FirebaseFirestore get _db => FirebaseFirestore.instance;
   _Col get _items => _db.collection('feedItems');
   _Col get _purchases => _db.collection('feedPurchases');
@@ -39,9 +49,11 @@ class FeedService {
       _mine(_herd).snapshots().map((s) => s.docs.map((d) => MilkInfo.fromMap(d.id, d.data())).toList());
 
   /// The animals of the Animals page. This module never writes them.
-  Stream<List<FarmAnimal>> watchAnimals() => _mine(_db.collection('animals'))
-      .snapshots()
-      .map((s) => s.docs.map((d) => FarmAnimal.fromMap(d.data())).toList());
+  /// [sure] is false while the list comes only from this device: it can then be
+  /// empty although the farm has animals.
+  Stream<({List<FarmAnimal> list, bool sure})> watchAnimals() => _mine(_db.collection('animals'))
+      .snapshots(includeMetadataChanges: true)
+      .map((s) => (list: s.docs.map((d) => FarmAnimal.fromMap(d.data(), id: d.id)).toList(), sure: !s.metadata.isFromCache));
 
   /// Called when the server refuses a save after the page has moved on.
   /// Firestore then puts the old value back by itself.
@@ -96,8 +108,8 @@ class FeedService {
       'kgPerUnit': kgPerUnit,
       'bagKg': bagKg,
       'dailyUse': dailyUse,
-      'warnDays': kDefaultWarnDays,
-      'lowStockLimit': dailyUse * kDefaultWarnDays, // team rule: low when stock <= limit
+      'warnDays': FeedStore.instance.warnDays,
+      'lowStockLimit': dailyUse * FeedStore.instance.warnDays, // team rule: low when stock <= limit
       'currentStock': stock,
       'fromField': fromField,
       'stockDate': _at(DateTime.now()),
@@ -142,7 +154,58 @@ class FeedService {
     return _commit(batch);
   }
 
+  /// Makes one feed of [same]: the stock and the daily amounts are added up, and
+  /// the records move along. The one with the most stock stays. It asks the
+  /// server for the records, so without internet nothing is changed.
+  Future<bool> joinFeeds(List<FeedItem> same) async {
+    final now = DateTime.now();
+    double kgOf(FeedItem f) => f.stockNow(now) * f.kgPerUnit;
+    final sorted = [...same]..sort((a, b) => kgOf(b).compareTo(kgOf(a)));
+    final keep = sorted.first;
+    final batch = _db.batch();
+    for (final f in sorted) {
+      final rate = f.kgPerUnit / keep.kgPerUnit; // the units of [f] in those of [keep]
+      for (final e in f.eatenDays(now)) {
+        batch.set(_usageOf(f.id, e.day), _usageData(keep.id, e.quantity * rate, e.day));
+      }
+      if (f.id == keep.id) continue;
+      for (final col in [_purchases, _usage]) {
+        final docs = await _mine(col).where('feedItemId', isEqualTo: f.id).get(const GetOptions(source: Source.server));
+        for (final d in docs.docs) {
+          final m = d.data();
+          final quantity = m['quantity'], price = m['pricePerUnit'];
+          batch.update(d.reference, {
+            'feedItemId': keep.id,
+            if (quantity is num) 'quantity': quantity * rate,
+            if (price is num) 'pricePerUnit': price / rate,
+          });
+        }
+      }
+      batch.delete(_items.doc(f.id));
+    }
+    final daily = same.fold<double>(0, (sum, f) => sum + f.dailyKg) / keep.kgPerUnit;
+    final added = [for (final f in same) ?f.addedDate]..sort();
+    batch.update(_items.doc(keep.id), {
+      'currentStock': same.fold<double>(0, (sum, f) => sum + kgOf(f)) / keep.kgPerUnit,
+      'dailyUse': daily,
+      'lowStockLimit': daily * keep.warnDays,
+      'stockDate': _at(now),
+      'fromField': same.every((f) => f.fromField),
+      if (added.isNotEmpty) 'addedDate': _at(added.last),
+    });
+    return _commit(batch);
+  }
+
   Future<bool> deleteFeed(String id) => _commit(_db.batch()..delete(_items.doc(id)));
+
+  /// The alert comes this many days before a feed is finished. For all feeds.
+  Future<bool> setWarnDays(List<FeedItem> feeds, int days) {
+    final batch = _db.batch();
+    for (final f in feeds) {
+      batch.update(_items.doc(f.id), {'warnDays': days, 'lowStockLimit': f.dailyUse * days});
+    }
+    return _commit(batch);
+  }
 
   /// Weekly question, answer "yes".
   Future<bool> stockIsRight(String id) =>
@@ -200,7 +263,8 @@ class FeedService {
   /// Writes the finished days to Firestore. It reads the newest stock first,
   /// so it is safe when several phones are open. Offline it does nothing: the
   /// screen already shows the right stock and this is tried again later.
-  Future<void> settle(String feedId) => _db.runTransaction<void>((t) async {
+  /// With [eaten] false the days pass, but nothing is taken from the stock.
+  Future<void> settle(String feedId, {bool eaten = true}) => _db.runTransaction<void>((t) async {
         final ref = _items.doc(feedId);
         final snap = await t.get(ref);
         if (!snap.exists) return;
@@ -212,6 +276,10 @@ class FeedService {
           return;
         }
         if (f.daysPassed(now) <= 0) return;
+        if (!eaten) {
+          t.update(ref, {'stockDate': _at(now)});
+          return;
+        }
         t.update(ref, {'currentStock': f.stockNow(now), 'stockDate': _at(now)});
         for (final e in f.eatenDays(now)) {
           t.set(_usageOf(feedId, e.day), _usageData(feedId, e.quantity, e.day));
@@ -224,7 +292,8 @@ class FeedService {
   /// agree. increment() also works offline and with two phones at once.
   /// [bought] units of [kgOfOne] kg each, for example 5 bags of 40 kg. The
   /// stock keeps its own unit, so 5 bags of 40 kg add 4 bags of 50 kg.
-  Future<bool> buy(FeedItem f, double bought, {required double kgOfOne, double priceOfOne = 0, DateTime? date, String? id}) {
+  /// [unit] is what he bought it in; it can be another one than that of the stock.
+  Future<bool> buy(FeedItem f, double bought, {required String unit, required double kgOfOne, double priceOfOne = 0, DateTime? date, String? id}) {
     final quantity = bought * kgOfOne / f.kgPerUnit;
     final now = DateTime.now();
     final eaten = f.currentStock - f.stockNow(now);
@@ -232,7 +301,7 @@ class FeedService {
       ..update(_items.doc(f.id), {
         'currentStock': FieldValue.increment(quantity - eaten),
         'stockDate': _at(now),
-        'bagKg': kgOfOne,
+        if (unit == f.unit) 'bagKg': kgOfOne,
       })
       ..set(_purchases.doc(id), {
         'farmId': farmId,
@@ -241,7 +310,7 @@ class FeedService {
         'date': _at(date ?? now),
         'boughtQty': bought,
         'boughtKg': kgOfOne,
-        'boughtUnit': f.unit,
+        'boughtUnit': unit,
         if (priceOfOne > 0) 'pricePerUnit': priceOfOne * bought / quantity,
       });
     f.eatenDays(now).forEach((e) => batch.set(_usageOf(f.id, e.day), _usageData(f.id, e.quantity, e.day)));
@@ -272,14 +341,26 @@ class FeedService {
 
   // ---------- Animals ----------
 
-  /// How many animals of one kind give milk, and how much. One record per kind;
-  /// older records of the same kind are removed.
-  Future<bool> saveMilk(String type, int milking, double litres) {
-    final id = '${farmId}_$type';
+  /// How much milk one animal gives per day; 0 = none. One record per animal.
+  /// The old record of the whole kind goes when all its animals are told.
+  Future<bool> saveMilk(FarmAnimal animal, String type, double litres) {
+    final store = FeedStore.instance;
+    final now = DateTime.now();
     final batch = _db.batch()
-      ..set(_herd.doc(id), {'farmId': farmId, 'type': type, 'milking': milking, 'milkLitres': litres});
-    for (final m in FeedStore.instance.milk) {
-      if (m.type == type && m.id != id) batch.delete(_herd.doc(m.id));
+      ..set(_herd.doc('${farmId}_${animal.id}'), {
+        'farmId': farmId,
+        'animalId': animal.id,
+        'type': type,
+        'milking': litres > 0 ? 1 : 0,
+        'milkLitres': litres,
+      });
+    final allTold = store.animals
+        .where((a) => a.canGiveMilk(now) && a.feedKind(now) == type && a.id != animal.id)
+        .every((a) => MilkInfo.ofAnimal(a, store.milk) != null);
+    if (allTold && store.animalsSure) {
+      for (final m in store.milk) {
+        if (m.animalId.isEmpty && m.type == type) batch.delete(_herd.doc(m.id));
+      }
     }
     return _commit(batch);
   }
