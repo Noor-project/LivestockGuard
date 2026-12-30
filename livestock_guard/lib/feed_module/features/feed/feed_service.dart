@@ -226,7 +226,7 @@ class FeedService {
     final added = [for (final f in same) ?f.addedDate]..sort();
     batch.update(_items.doc(keep.id), {
       'currentStock':
-          same.fold<double>(0, (sum, f) => sum + kgOf(f)) / keep.kgPerUnit,
+          same.fold<double>(0, (total, f) => total + kgOf(f)) / keep.kgPerUnit,
       'dailyUse': daily,
       'lowStockLimit': daily * keep.warnDays,
       'stockDate': _at(now),
