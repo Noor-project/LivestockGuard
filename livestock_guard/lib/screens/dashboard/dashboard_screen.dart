@@ -81,6 +81,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (user == null) return;
 
+    // Get the newest account data (for example after an email change).
+    try {
+      await user.reload();
+    } catch (e) {
+      debugPrint('Could not refresh the account: $e');
+    }
+
     Map<String, dynamic>? userData;
     Map<String, dynamic>? farmData;
     String? farmId;
@@ -91,6 +98,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       final userDoc = await db.collection('users').doc(user.uid).get();
       userData = userDoc.data();
+
+      // Email changed? Keep the saved copy the same.
+      final authEmail = user.email;
+      if (authEmail != null &&
+          userData != null &&
+          userData['email'] != authEmail) {
+        try {
+          await db.collection('users').doc(user.uid).set({
+            'email': authEmail,
+          }, SetOptions(merge: true));
+        } catch (e) {
+          debugPrint('Could not save the new email: $e');
+        }
+      }
 
       final farms = await db
           .collection('farms')

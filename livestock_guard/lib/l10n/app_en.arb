@@ -413,5 +413,6 @@
   "lgBody": "You will need to log in again.",
   "dashOffline": "Could not load your farm. Check your internet and try again.",
   "dashRetry": "Retry",
-  "locationGpsSaved": "GPS location saved"
-  }
+  "locationGpsSaved": "GPS location saved",
+  "removePhoto": "Remove photo"
+}

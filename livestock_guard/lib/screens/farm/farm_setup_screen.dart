@@ -102,6 +102,25 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
         .showSnackBar(SnackBar(content: Text(text(l))));
   }
 
+  Future<void> _removePhoto() async {
+    setState(() {
+      _photoBase64 = null;
+      _photo = null;
+    });
+
+    // Existing farm: remove the photo from the saved farm right away.
+    if (_farmId != null) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('farms')
+            .doc(_farmId)
+            .update({'photoBase64': null});
+      } catch (_) {
+        _say((l) => l.authGenericError);
+      }
+    }
+  }
+
   // ---- Photo
   void _choosePhoto() {
     final l = AppLocalizations.of(context)!;
@@ -349,6 +368,12 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
               icon: const Icon(Icons.photo_camera_outlined),
               label: Text(_photo == null ? l.addFarmPhoto : l.changePhoto),
             ),
+            if (_photo != null)
+              TextButton.icon(
+                onPressed: _removePhoto,
+                icon: const Icon(Icons.delete_outline),
+                label: Text(l.removePhoto),
+              ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _farmName,
