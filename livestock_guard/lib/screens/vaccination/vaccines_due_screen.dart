@@ -27,6 +27,7 @@ class VaccinesDueScreen extends StatelessWidget {
     if (difference < 0) {
       final days = difference.abs();
       final unit = days == 1 ? l10n.vaccinationDay : l10n.vaccinationDays;
+
       return l10n.vaccinationOverdueBy(days, unit);
     }
 
@@ -57,9 +58,30 @@ class VaccinesDueScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: isDarkMode ? darkCard : primaryTeal,
         foregroundColor: Colors.white,
-        title: Text(
-          l10n.vaccinationTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+        elevation: 0,
+        centerTitle: false,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.vaccinationTitle,
+              style: const TextStyle(
+                color: cream,
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              height: 3,
+              width: 65,
+              decoration: BoxDecoration(
+                color: cream,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ],
         ),
       ),
       body: ValueListenableBuilder(
@@ -121,7 +143,6 @@ class VaccinesDueScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 14, color: secondaryTextColor),
               ),
               const SizedBox(height: 16),
-
               ...records.map((record) {
                 final dueDate = DateUtils.dateOnly(record.nextDueDate!);
                 final daysRemaining = dueDate.difference(today).inDays;

@@ -239,8 +239,10 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 0,
+        centerTitle: false,
         title: Text(
           l.addAnimal,
+          textAlign: TextAlign.left,
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
