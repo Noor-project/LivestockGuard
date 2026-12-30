@@ -65,7 +65,7 @@ class VaccinesDueScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.vaccinationTitle,
+             l10n.vaccinesDueTitle,
               style: const TextStyle(
                 color: cream,
                 fontSize: 21,
