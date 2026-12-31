@@ -129,6 +129,16 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
         _opened.add(tab);
       });
 
+  /// What the back button does, the same in every language: its own page
+  /// closes, Milk and Stock go to Today, and Today goes to the app's Home.
+  VoidCallback? _back() {
+    if (widget.showBack) return () => Navigator.maybePop(context);
+    if (_tab != 0) return () => _open(0);
+    final bar = context.findAncestorWidgetOfExactType<Scaffold>()?.bottomNavigationBar;
+    final select = bar is NavigationBar ? bar.onDestinationSelected : null;
+    return select == null ? null : () => select(0); // Home is the first tab
+  }
+
   Widget _page(int tab) {
     if (!_opened.contains(tab)) return const SizedBox.shrink();
     return switch (tab) {
@@ -177,33 +187,36 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
         ),
       );
 
-  Widget _header(BuildContext context) => Container(
-        width: double.infinity,
-        padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 14, 16, 16),
-        decoration: BoxDecoration(
-            color: context.colors.header, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28))),
-        child: Column(children: [
-          Row(children: [
-            if (widget.showBack)
-              IconButton(
-                tooltip: S.t('back'),
-                color: context.colors.onHeader,
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.maybePop(context),
-              ),
-            Expanded(
-              child: Text(S.t('feed_title'),
-                  style: TextStyle(color: context.colors.onHeader, fontSize: 26, fontWeight: FontWeight.w800)),
+  Widget _header(BuildContext context) {
+    final back = _back();
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 14, 16, 16),
+      decoration: BoxDecoration(
+          color: context.colors.header, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28))),
+      child: Column(children: [
+        Row(children: [
+          if (back != null)
+            IconButton(
+              tooltip: S.t('back'),
+              color: context.colors.onHeader,
+              icon: const Icon(Icons.arrow_back),
+              onPressed: back,
             ),
-          ]),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: context.colors.onHeader.withAlpha(36), borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [_part(0, 'today_tab'), _part(1, 'herd'), _part(2, 'stock_tab')]),
+          Expanded(
+            child: Text(S.t('feed_title'),
+                style: TextStyle(color: context.colors.onHeader, fontSize: 26, fontWeight: FontWeight.w800)),
           ),
         ]),
-      );
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: context.colors.onHeader.withAlpha(36), borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [_part(0, 'today_tab'), _part(1, 'herd'), _part(2, 'stock_tab')]),
+        ),
+      ]),
+    );
+  }
 
   Widget _part(int i, String key) {
     final on = _tab == i;
