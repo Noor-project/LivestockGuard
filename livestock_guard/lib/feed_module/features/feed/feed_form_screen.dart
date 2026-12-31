@@ -35,6 +35,8 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
   String _kind = '';
   String _unit = ''; // empty until the farmer has chosen one
   bool _other = false;
+  String _like = ''; // what his own feed is most like
+  bool _noLike = false;
   bool _saving = false;
   bool _stockTouched = false;
   DateTime _date = DateTime.now();
@@ -62,6 +64,7 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     _name.text = it.name;
     _kind = it.kind;
     _other = it.kind.isEmpty;
+    _like = it.like;
     _unit = it.unit;
     _unitKg.text = bagKnown(it) ? fmtNum(bagKgOf(it)) : '';
     _shownKg = _kgPerUnit;
@@ -193,29 +196,24 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     final dailyNoWeight = _dailyTouched && parseNum(_dailyKg.text) > 0 && _dailyOne <= 0;
     setState(() {
       _noWeight = noWeight || dailyNoWeight;
+      _noLike = own && _like.isEmpty;
       _nameError = name.isEmpty ? S.t('name_needed') : (twice ? S.f('have_feed', {'f': name}) : null);
       _unitError = !_field && _unit.isEmpty ? S.t('unit_needed') : null;
       // The app can work out known feeds, but not the farmer's own feed.
       _dailyError = own && kg <= 0 && !dailyNoWeight ? S.t('daily_needed') : null;
     });
-    final problem = _nameError ?? _unitError ?? _dailyError ?? (noWeight || dailyNoWeight ? S.t('choose_weight') : null);
+    final problem = _nameError ?? (_noLike ? S.t('like_needed') : null) ?? _unitError ?? _dailyError ?? (noWeight || dailyNoWeight ? S.t('choose_weight') : null);
     if (problem != null) {
       showNote(ScaffoldMessenger.of(context), problem, bad: true);
-      _show(_nameError != null
+      _show(_nameError != null || _noLike
           ? _nameBox
           : (_unitError != null || _noWeight ? _unitBox : _dailyBox));
       return;
     }
     // Left empty: worked out from the animals. The other feeds share the need,
-    // so their amounts change too, unless the farmer has set his own.
-    final store = FeedStore.instance;
-    var others = const <String, double>{};
-    if (!own && _dailyKg.text.trim().isEmpty) {
-      final need = store.needWith(kind, id: widget.item?.id);
-      kg = need.kg;
-      if (store.followsNeed) others = need.others;
-    }
-    final rest = [for (final f in store.feeds) if (others.containsKey(f.id)) f];
+    // so their amounts then follow by themselves.
+    final need = own ? null : FeedStore.instance.needWith(kind, id: widget.item?.id);
+    if (need != null && _dailyKg.text.trim().isEmpty) kg = need;
     final unitChanged = _editing && (_unit != widget.item!.unit || _kgPerUnit != _shownKg);
     // Unit untouched: the stock stays in the weight it was kept in.
     final keepKg = _editing && !unitChanged ? widget.item!.kgPerUnit : _kgPerUnit;
@@ -227,23 +225,21 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
     setState(() => _saving = true);
     final ok = await runSave(
       context,
-      () async {
-        final sent = await FeedService.instance.saveFeed(
-          id: widget.item?.id,
-          name: name,
-          unit: _unit.isEmpty ? 'kg' : _unit, // from the field: no unit was asked
-          kind: kind,
-          kgPerUnit: keepKg,
-          bagKg: hasOwnWeight(_unit) ? parseNum(_unitKg.text) : _kgPerUnit, // 0: not told yet
-          dailyUse: kg / keepKg,
-          // Untouched: the exact stock of today, so a new daily amount starts today.
-          stock: _field ? 0 : (written ? parseNum(_stock.text) * _kgPerUnit / keepKg : widget.item!.stockNow(DateTime.now())),
-          fromField: _field,
-          addedOn: !_field && (!_editing || _stockTouched || _dateTouched) ? _date : null,
-        );
-        if (rest.isEmpty) return sent;
-        return FeedService.instance.setDaily(rest, others);
-      },
+      () => FeedService.instance.saveFeed(
+        id: widget.item?.id,
+        name: name,
+        unit: _unit.isEmpty ? 'kg' : _unit, // from the field: no unit was asked
+        kind: kind,
+        kgPerUnit: keepKg,
+        bagKg: hasOwnWeight(_unit) ? parseNum(_unitKg.text) : _kgPerUnit, // 0: not told yet
+        dailyUse: kg / keepKg,
+        // Untouched: the exact stock of today, so a new daily amount starts today.
+        stock: _field ? 0 : (written ? parseNum(_stock.text) * _kgPerUnit / keepKg : widget.item!.stockNow(DateTime.now())),
+        fromField: _field,
+        needKg: need,
+        like: own ? _like : '',
+        addedOn: !_field && (!_editing || _stockTouched || _dateTouched) ? _date : null,
+      ),
     );
     if (!mounted) return;
     ok ? Navigator.pop(context) : setState(() => _saving = false);
@@ -294,12 +290,36 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
               icon: Icons.grid_view_outlined,
               selected: false,
               onTap: () {
+                _noLike = false;
                 FocusManager.instance.primaryFocus?.unfocus(); // the keyboard would cover them
                 _own(false);
                 _show(_nameBox);
               },
             ),
           ]),
+          const SizedBox(height: 16),
+          Text(S.t('q_like'), style: Theme.of(context).textTheme.titleMedium),
+          Text(S.t('like_hint'), style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (kind, text) in const [
+              ('wanda', 'like_strong'),
+              ('green_fodder', 'like_green'),
+              ('wheat_straw', 'like_dry'),
+            ])
+              PickChip(
+                label: S.t(text),
+                selected: _like == kind,
+                onTap: () => setState(() {
+                  _like = kind;
+                  _noLike = false;
+                }),
+              ),
+          ]),
+          if (_noLike) ...[
+            const SizedBox(height: 8),
+            Text(S.t('like_needed'), style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.error)),
+          ],
         ],
         if (_canBeField) ...[
           const SizedBox(height: 16),

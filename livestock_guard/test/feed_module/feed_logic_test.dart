@@ -160,6 +160,16 @@ void main() {
     expect(fit['silage']! * 0.35, closeTo(n['green_fodder']! * 0.2 + n['wheat_straw']! * 0.9, 0.01));
   });
 
+  test('daily amounts follow the animals by themselves', () {
+    expect(followNeed(8.5, 8.5, 12), 12); // one more buffalo
+    expect(followNeed(8.5, 8.5, 0), 0); // no milk any more: no khal
+    expect(followNeed(0, 0, 3), 3); // needed for the first time
+    expect(followNeed(7, null, 9), 9); // old record
+    expect(followNeed(11, 10, 20), 22); // he gives a tenth more, also now
+    expect(followNeed(0, 5, 8), 0); // he does not give it at all
+    expect(followNeed(2, 0, 3), 3); // it was an extra, now it is part of the ration
+  });
+
   test('days left and low', () {
     expect(_feed(50).daysLeft(now), 5);
     expect(_feed(50).isLow(now), true);
@@ -183,10 +193,37 @@ void main() {
     expect(f.dailyUse, 10);
   });
 
-  test('maize next to wanda is an extra, khal without milk is not needed', () {
-    final need = FeedNeeds.fit(FeedNeeds.farm(const [HerdGroup(type: 'bull', count: 2)]), {'wanda', 'maize', 'cotton_cake'});
-    expect(need.containsKey('maize'), false);
-    expect(need['cotton_cake'] ?? 0, 0);
+  /// Dry weight of all feeds together.
+  double dryOf(Map<String, double> kg) =>
+      kg.entries.fold(0, (sum, e) => sum + e.value * feedKindOf(e.key)!.dry);
+
+  test('one more feed makes the others less, the whole stays the same', () {
+    final need = FeedNeeds.farm(herd);
+    const four = {'green_fodder', 'wanda', 'wheat_straw', 'cotton_cake'};
+    final before = FeedNeeds.fit(need, four);
+    final maize = FeedNeeds.fit(need, {...four, 'maize'});
+    expect(maize['maize']!, greaterThan(0));
+    expect(maize['wanda']!, lessThan(before['wanda']!));
+    expect(maize['cotton_cake']!, lessThan(before['cotton_cake']!));
+    expect(maize['green_fodder'], closeTo(before['green_fodder']!, 0.01)); // another kind of feed
+    final silage = FeedNeeds.fit(need, {...four, 'silage'});
+    expect(silage['green_fodder'], closeTo(before['green_fodder']! / 2, 0.01));
+    for (final have in [four, {...four, 'maize'}, {...four, 'silage'}, {'wheat_straw', 'maize'}, {'green_fodder'}, {'silage', 'cotton_cake'}]) {
+      expect(dryOf(FeedNeeds.fit(need, have)), closeTo(dryOf(need), 0.01));
+    }
+  });
+
+  test('his own feed counts too', () {
+    final need = FeedNeeds.farm(herd);
+    const have = {'green_fodder', 'wanda', 'wheat_straw'};
+    final before = FeedNeeds.fit(need, have);
+    final bran = FeedNeeds.fit(need, have, own: {'wanda': 5}); // 5 kg of bran
+    expect(bran['wanda'], closeTo(before['wanda']! - 5, 0.01));
+    expect(bran['green_fodder'], closeTo(before['green_fodder']!, 0.01));
+    final grass = FeedNeeds.fit(need, have, own: {'green_fodder': 100});
+    expect(grass['green_fodder'], closeTo(before['green_fodder']! - 100, 0.01));
+    final much = FeedNeeds.fit(need, have, own: {'wanda': 999});
+    expect(much['wanda'], 0); // never below zero
   });
 
   test('strong feeds help the milk more than straw', () {

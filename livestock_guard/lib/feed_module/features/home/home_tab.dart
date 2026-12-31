@@ -33,7 +33,6 @@ class HomeTab extends StatelessWidget {
             const StoreProblem(),
             const PhoneAlarmPanel(onlyWhenOff: true),
             if (store.animals.isEmpty) _addAnimals(context),
-            const AmountsChanged(),
             _summary(context, store),
             // Only feeds the farmer has added himself.
             if (store.feedsInUse.isNotEmpty) _feeds(context, store),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import '../../core/prefs.dart';
 import 'farm_animals.dart';
 import 'feed_constants.dart';
 import 'feed_item.dart';
@@ -38,6 +37,8 @@ class FeedStore extends ChangeNotifier {
   /// The server itself has told which animals there are.
   bool get animalsSure => _animalsSure;
   bool _animalsSure = false;
+  bool _feedsSure = false;
+  bool _milkSure = false;
 
   /// The farm has no animals, so nobody eats and the stock stays as it is.
   bool get _nobodyEats => _animalsSure && animals.isEmpty;
@@ -52,9 +53,11 @@ class FeedStore extends ChangeNotifier {
     final s = FeedService.instance;
     s.onLateError = _problem;
     _listen(s.watchFeed(), (v) {
-      _saved = v;
+      _saved = v.list;
       _feedsIn = true;
+      _feedsSure = v.sure;
       _showFeeds();
+      _followSoon();
     });
     _listen(s.watchPurchases(), (v) => purchases = v..sort((a, b) => b.date.compareTo(a.date)));
     _listen(s.watchAnimals(), (v) {
@@ -63,11 +66,14 @@ class FeedStore extends ChangeNotifier {
       _animalsSure = v.sure;
       _workOutHerd();
       _showFeeds();
+      _followSoon();
     });
     _listen(s.watchMilk(), (v) {
-      milk = v;
+      milk = v.list;
       _milkIn = true;
+      _milkSure = v.sure;
       _workOutHerd();
+      _followSoon();
     });
     if (_usageWanted) _loadUsage();
   }
@@ -132,6 +138,7 @@ class FeedStore extends ChangeNotifier {
   void tick() {
     _workOutHerd(); // calves grow up
     _showFeeds();
+    _followSoon();
     notifyListeners();
   }
 
@@ -153,8 +160,33 @@ class FeedStore extends ChangeNotifier {
     }
   }
 
+  Timer? _wait;
+  final Set<String> _following = {};
+
+  /// A new animal, other milk or another feed: the daily amounts change by
+  /// themselves. It waits a moment, because often more than one thing changes.
+  void _followSoon() {
+    _wait?.cancel();
+    _wait = Timer(const Duration(milliseconds: 600), _follow);
+  }
+
+  void _follow() {
+    // Never from half a list, for example while the app is starting.
+    if (!_feedsSure || !_animalsSure || !_milkSure) return;
+    needKg.forEach((id, kg) {
+      final before = feedById(id)?.needKg;
+      if (before != null && (before - kg).abs() < 0.05) return;
+      if (!_following.add(id)) return;
+      FeedService.instance
+          .follow(id, kg)
+          .catchError((Object e) => debugPrint('Daily amount waits: $e')) // offline: tried again later
+          .whenComplete(() => _following.remove(id));
+    });
+  }
+
   /// Another farm: nothing of the old one may stay on the screen.
   Future<void> changeFarm() {
+    _wait?.cancel();
     feeds = [];
     _saved = [];
     purchases = [];
@@ -165,6 +197,8 @@ class FeedStore extends ChangeNotifier {
     _feedsIn = false;
     _animalsIn = false;
     _animalsSure = false;
+    _feedsSure = false;
+    _milkSure = false;
     _milkIn = false;
     return restart();
   }
@@ -200,14 +234,14 @@ class FeedStore extends ChangeNotifier {
   List<FeedItem> get feedsInUse =>
       _animalsIn && animals.isEmpty ? const [] : [for (final f in feeds) if (!notNeeded(f)) f];
 
-  /// The animals do not need this feed next to the others (maize next to wanda,
-  /// or khal without milk), and the farmer has written no amount of his own.
+  /// The animals do not need this feed next to the others (his own feeds already
+  /// cover it), and the farmer has written no amount of his own.
   bool notNeeded(FeedItem f) =>
       f.dailyUse <= 0 &&
       !f.fromField &&
       f.feedKind != null &&
       herd.isNotEmpty &&
-      needWith(f.kind, id: f.id).kg <= 0;
+      needWith(f.kind, id: f.id) <= 0;
 
   /// Days before the end that the alert comes; the same for all feeds.
   int get warnDays => feeds.isEmpty ? kDefaultWarnDays : feeds.map((f) => f.warnDays).reduce((a, b) => a > b ? a : b);
@@ -238,11 +272,11 @@ class FeedStore extends ChangeNotifier {
   double get dailyKg => feeds.fold(0, (s, f) => s + f.dailyKg);
 
   /// Only wanda, khal or maize is left. Without fodder or straw the animals
-  /// get ill, so the farmer is warned. His own feeds may be fodder: no warning.
+  /// get ill, so the farmer is warned.
   bool get noRoughage {
     final now = DateTime.now();
     final left = feeds.where((f) => f.canGive(now));
-    return herd.isNotEmpty && left.isNotEmpty && left.every((f) => f.feedKind?.rough == false);
+    return herd.isNotEmpty && left.isNotEmpty && left.every((f) => (f.feedKind ?? feedKindOf(f.like))?.rough == false);
   }
 
   /// Kind -> kg becomes feed id -> kg. Two entries of the same kind share it.
@@ -250,8 +284,6 @@ class FeedStore extends ChangeNotifier {
     final out = <String, double>{};
     for (final f in from) {
       if (f.feedKind == null) continue; // the farmer's own feed: only he knows
-      // Maize next to wanda is an extra: what the farmer wrote for it stays.
-      if (!byKind.containsKey(f.kind) && !FeedNeeds.kinds.contains(f.kind)) continue;
       final same = from.where((x) => x.kind == f.kind).length;
       out[f.id] = easyKg((byKind[f.kind] ?? 0) / same);
     }
@@ -264,43 +296,25 @@ class FeedStore extends ChangeNotifier {
         return gap > 0.5 && gap > now * 0.05;
       });
 
-  /// What the animals need, spread over the feeds the farmer keeps.
-  Map<String, double> get needKg {
-    if (herd.isEmpty) return const {};
-    final kinds = {for (final f in feeds) if (f.feedKind != null) f.kind};
-    return _toFeeds(FeedNeeds.fit(FeedNeeds.farm(herd), kinds), feeds);
+  /// One balanced ration from all feeds, the farmer's own ones too. Kind -> kg.
+  Map<String, double> _ration(Iterable<FeedItem> from, [String? extra]) {
+    final own = <String, double>{};
+    for (final f in from) {
+      if (f.feedKind == null && f.like.isNotEmpty) own[f.like] = (own[f.like] ?? 0) + f.dailyKg;
+    }
+    return FeedNeeds.fit(FeedNeeds.farm(herd), {?extra, for (final f in from) if (f.feedKind != null) f.kind}, own: own);
   }
 
-  /// The daily amounts when a feed of [kind] is added: [kg] for that one, and
-  /// [others] (feed id -> kg) for the rest, because they share the need.
-  /// [id] is the feed itself when it is already there.
-  ({double kg, Map<String, double> others}) needWith(String kind, {String? id}) {
-    if (herd.isEmpty) return (kg: 0, others: const {});
-    final rest = [for (final f in feeds) if (f.id != id) f];
-    final kinds = {kind, for (final f in rest) if (f.feedKind != null) f.kind};
-    final byKind = FeedNeeds.fit(FeedNeeds.farm(herd), kinds);
-    return (kg: easyKg(byKind[kind] ?? 0), others: _toFeeds(byKind, rest));
-  }
+  /// What the animals need, spread over the feeds the farmer keeps.
+  Map<String, double> get needKg => herd.isEmpty ? const {} : _toFeeds(_ration(feeds), feeds);
+
+  /// What the animals need of [kind] next to the other feeds. [id] is the feed
+  /// itself when it is already there.
+  double needWith(String kind, {String? id}) =>
+      herd.isEmpty ? 0 : easyKg(_ration(feeds.where((f) => f.id != id), kind)[kind] ?? 0);
 
   /// True while the daily amounts are the ones worked out from the animals.
   bool get followsNeed => !_differs(needKg);
-
-  String get _herdKey => [
-        FeedService.instance.farmId,
-        for (final g in herd) '${g.type}:${g.count}:${g.milkLitres}',
-        // Another feed also changes the amounts, so the question may come again.
-        ...({for (final f in feeds) if (f.feedKind != null) f.kind}.toList()..sort()),
-      ].join('|');
-
-  /// The animals, their milk or the feeds have changed, and the daily amounts have not.
-  bool get amountsOutdated =>
-      herd.isNotEmpty && dailyKg > 0 && !followsNeed && Prefs.herdSeen.value != _herdKey;
-
-  /// The farmer wants his own amounts for these animals: do not ask again.
-  void keepAmounts() {
-    Prefs.setHerdSeen(_herdKey);
-    notifyListeners();
-  }
 
   List<FeedEntry> historyOf(String feedId) =>
       [...purchases, ...usage].where((e) => e.feedItemId == feedId).toList()..sort((a, b) => b.date.compareTo(a.date));

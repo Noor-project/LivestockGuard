@@ -85,6 +85,8 @@ class _StockSetupScreenState extends State<StockSetupScreen> {
   Map<String, double> _needs() => FeedNeeds.fit(FeedNeeds.farm(FeedStore.instance.herd), {
         for (final l in _lines) if (_kept(l)) l.kind,
         for (final f in FeedStore.instance.feeds) if (f.feedKind != null) f.kind,
+      }, own: {
+        for (final f in FeedStore.instance.feeds) if (f.feedKind == null && f.like.isNotEmpty) f.like: f.dailyKg,
       });
 
   double _dailyOf(_Line l, Map<String, double> needs) => _kept(l) ? easyKg(needs[l.kind] ?? 0) : l.needKg;

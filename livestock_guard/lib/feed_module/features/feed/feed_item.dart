@@ -34,6 +34,14 @@ class FeedItem {
   /// Cut on the farm every day: no stock, no days left, no alert.
   final bool fromField;
 
+  /// For the farmer's own feed: the kind it is most like (wanda, green_fodder or
+  /// wheat_straw), so it counts in the ration. Empty in old records.
+  final String like;
+
+  /// What the animals needed, in kg per day, when the daily amount was set. When
+  /// they need something else now, the daily amount follows by itself.
+  final double? needKg;
+
   /// The day the farmer wrote this stock himself, without a purchase.
   final DateTime? addedDate;
 
@@ -51,6 +59,8 @@ class FeedItem {
     this.checkedDate,
     this.addedDate,
     this.fromField = false,
+    this.needKg,
+    this.like = '',
   }) : savedName = name;
 
   /// Ready-made feeds are shown in the chosen language, whatever language they
@@ -76,6 +86,8 @@ class FeedItem {
         checkedDate: checkedDate,
         addedDate: addedDate,
         fromField: fromField,
+        needKg: needKg,
+        like: like,
       );
 
   /// Days that have ended since the stock was last brought up to date.
@@ -167,6 +179,8 @@ class FeedItem {
       checkedDate: checked is Timestamp ? checked.toDate() : null,
       addedDate: added is Timestamp ? added.toDate() : null,
       fromField: m['fromField'] == true,
+      like: _s(m['like']),
+      needKg: m['needKg'] is num ? _d(m['needKg']) : null,
     );
   }
 
