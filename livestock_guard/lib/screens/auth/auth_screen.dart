@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_colors.dart';
@@ -12,6 +13,8 @@ import '../../widgets/auth_layout.dart';
 import '../../widgets/motion.dart';
 
 enum _Mode { login, register }
+
+bool _googleReady = false;
 
 // Keeps only the 10 digits after +92:
 // "0300 1234567" -> "3001234567" and "+92 300 1234567" -> "3001234567"
@@ -169,11 +172,24 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
     });
     try {
-      final provider = GoogleAuthProvider();
-      // Web opens a popup, phones open the Google sign-in page
-      final cred = kIsWeb
-          ? await FirebaseAuth.instance.signInWithPopup(provider)
-          : await FirebaseAuth.instance.signInWithProvider(provider);
+      final UserCredential cred;
+      if (kIsWeb) {
+        // Web opens a popup
+        cred = await FirebaseAuth.instance.signInWithPopup(
+          GoogleAuthProvider(),
+        );
+      } else {
+        // Phones use the Google account chooser of the phone itself
+        if (!_googleReady) {
+          await GoogleSignIn.instance.initialize();
+          _googleReady = true;
+        }
+        final account = await GoogleSignIn.instance.authenticate();
+        final idToken = account.authentication.idToken;
+        cred = await FirebaseAuth.instance.signInWithCredential(
+          GoogleAuthProvider.credential(idToken: idToken),
+        );
+      }
       final user = cred.user;
       if (user == null) return;
       final db = FirebaseFirestore.instance;
