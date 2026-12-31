@@ -35,7 +35,6 @@ class _FeedPlanScreenState extends State<FeedPlanScreen> {
   Future<void> _saveAmounts(FeedStore store, Map<String, double> kg) async {
     final ok = await _run(() => FeedService.instance.setDaily(store.feeds, kg));
     if (!ok) return;
-    store.keepAmounts();
     if (mounted) setState(() => _edit = null);
   }
 

@@ -1,6 +1,15 @@
 import 'feed_constants.dart';
 import 'feed_item.dart';
+import 'feed_text.dart';
 import 'animal_kinds.dart';
+
+/// The new daily amount when the animals need [now] kg instead of [before].
+/// An amount the farmer changed himself keeps his share: he gave a tenth more
+/// than needed, so he goes on giving a tenth more.
+double followNeed(double daily, double? before, double now) {
+  if (before == null || before <= 0 || (daily - before).abs() < 0.05) return now;
+  return easyKg(daily * now / before);
+}
 
 /// "I have this animal, it gives this much milk: what does it need?"
 /// Works from the animals alone, before any stock is typed in.
@@ -48,33 +57,51 @@ class FeedNeeds {
     return out;
   }
 
-  /// Fits the need to the kinds the farmer really keeps: what is missing is
-  /// covered by the nearest other feed, by its dry weight.
-  static Map<String, double> fit(Map<String, double> need, Set<String> have) {
-    final out = <String, double>{};
+  /// How the strong part is shared when the farmer has all of them. General
+  /// estimates: most of it wanda, and little maize, because much of it is
+  /// dangerous for the stomach.
+  static const _strongShare = {'wanda': 0.68, 'maize': 0.20, 'cotton_cake': 0.12};
+
+  /// Shares the need over ALL feeds the farmer has, so together they are one
+  /// balanced ration: with one more feed the others go down, and the dry weight
+  /// of everything together stays the same.
+  ///
+  /// [own] are feeds he added by name: how many kg he gives of something like
+  /// wanda, like green fodder or like straw. That much less is needed.
+  static Map<String, double> fit(Map<String, double> need, Set<String> have, {Map<String, double> own = const {}}) {
+    final out = {for (final k in have) k: 0.0};
     void give(String kind, double dry) {
       if (dry > 0) out[kind] = (out[kind] ?? 0) + dry / _dryOf(kind);
     }
 
-    double dryNeed(String kind) => (need[kind] ?? 0) * _dryOf(kind);
+    double dryIn(Map<String, double> kg, String kind) => (kg[kind] ?? 0) * _dryOf(kind);
+    double left(double v) => v > 0 ? v : 0;
 
-    // Wanda <- maize; khal <- wanda.
-    final strong = have.contains('wanda') ? 'wanda' : (have.contains('maize') ? 'maize' : null);
-    if (strong != null) give(strong, dryNeed('wanda'));
-    final cake = have.contains('cotton_cake') ? 'cotton_cake' : strong;
-    if (cake != null) give(cake, dryNeed('cotton_cake'));
+    // Strong feeds: wanda, maize and khal.
+    var strong = left(dryIn(need, 'wanda') + dryIn(need, 'cotton_cake') - dryIn(own, 'wanda'));
+    final mine = [for (final k in _strongShare.keys) if (have.contains(k)) k];
+    if (mine.isNotEmpty) {
+      // Khal alone cannot be the whole strong part.
+      final part = mine.length == 1 && mine.first == 'cotton_cake' ? strong / 2 : strong;
+      final sum = mine.fold<double>(0, (n, k) => n + _strongShare[k]!);
+      for (final k in mine) {
+        give(k, part * _strongShare[k]! / sum);
+      }
+      strong -= part;
+    }
 
-    // Green fodder and silage share; without them bhoosa fills in, and back.
+    // Green fodder, silage and straw. They also cover a missing strong part.
+    final ownGreen = dryIn(own, 'green_fodder'), ownStraw = dryIn(own, 'wheat_straw');
+    final needGreen = dryIn(need, 'green_fodder') + strong * _greenShare;
+    final needStraw = dryIn(need, 'wheat_straw') + strong * (1 - _greenShare);
+    var greenDry = left(needGreen - ownGreen - left(ownStraw - needStraw));
+    var strawDry = left(needStraw - ownStraw - left(ownGreen - needGreen));
     final green = [for (final k in const ['green_fodder', 'silage']) if (have.contains(k)) k];
     final straw = have.contains('wheat_straw');
-    var greenDry = dryNeed('green_fodder');
-    var strawDry = dryNeed('wheat_straw');
     if (green.isEmpty) {
       strawDry += greenDry;
-      greenDry = 0;
     } else if (!straw) {
       greenDry += strawDry;
-      strawDry = 0;
     }
     for (final k in green) {
       give(k, greenDry / green.length);

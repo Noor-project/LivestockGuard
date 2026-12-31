@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'farm_animals.dart';
 import 'feed_item.dart';
+import 'feed_needs.dart';
 import 'feed_store.dart';
 
 class NotEnoughStock implements Exception {}
@@ -40,17 +41,20 @@ class FeedService {
 
   _Query _mine(_Col c) => c.where('farmId', isEqualTo: farmId);
 
-  Stream<List<FeedItem>> watchFeed() => _mine(_items).snapshots().map((s) => s.docs.map(FeedItem.fromDoc).toList());
+  /// [sure] is false while a list comes only from this device: it can then be
+  /// empty or old although the farm has more.
+  Stream<({List<FeedItem> list, bool sure})> watchFeed() => _mine(_items)
+      .snapshots(includeMetadataChanges: true)
+      .map((s) => (list: s.docs.map(FeedItem.fromDoc).toList(), sure: !s.metadata.isFromCache));
   Stream<List<FeedEntry>> watchPurchases() =>
       _mine(_purchases).snapshots().map((s) => s.docs.map((d) => FeedEntry.fromDoc(d, true)).toList());
   Stream<List<FeedEntry>> watchUsage() =>
       _mine(_usage).snapshots().map((s) => s.docs.map((d) => FeedEntry.fromDoc(d, false)).toList());
-  Stream<List<MilkInfo>> watchMilk() =>
-      _mine(_herd).snapshots().map((s) => s.docs.map((d) => MilkInfo.fromMap(d.id, d.data())).toList());
+  Stream<({List<MilkInfo> list, bool sure})> watchMilk() => _mine(_herd)
+      .snapshots(includeMetadataChanges: true)
+      .map((s) => (list: s.docs.map((d) => MilkInfo.fromMap(d.id, d.data())).toList(), sure: !s.metadata.isFromCache));
 
   /// The animals of the Animals page. This module never writes them.
-  /// [sure] is false while the list comes only from this device: it can then be
-  /// empty although the farm has animals.
   Stream<({List<FarmAnimal> list, bool sure})> watchAnimals() => _mine(_db.collection('animals'))
       .snapshots(includeMetadataChanges: true)
       .map((s) => (list: s.docs.map((d) => FarmAnimal.fromMap(d.data(), id: d.id)).toList(), sure: !s.metadata.isFromCache));
@@ -98,6 +102,8 @@ class FeedService {
     required double dailyUse,
     required double stock,
     bool fromField = false,
+    double? needKg, // see FeedItem.needKg
+    String like = '', // see FeedItem.like
     DateTime? addedOn, // null: the stock was not changed
   }) {
     final data = <String, dynamic>{
@@ -114,6 +120,8 @@ class FeedService {
       'fromField': fromField,
       'stockDate': _at(DateTime.now()),
       'checkedDate': _at(DateTime.now()),
+      'needKg': ?needKg,
+      'like': like,
       if (addedOn != null) 'addedDate': _at(addedOn),
     };
     final batch = _db.batch();
@@ -139,6 +147,7 @@ class FeedService {
         'currentStock': f.currentStock,
         'fromField': f.fromField,
         'dailyUse': f.dailyUse,
+        'needKg': f.dailyKg, // worked out from the animals a moment ago
         'warnDays': f.warnDays,
         'lowStockLimit': f.dailyUse * f.warnDays,
         'stockDate': _at(DateTime.now()),
@@ -188,6 +197,7 @@ class FeedService {
     batch.update(_items.doc(keep.id), {
       'currentStock': same.fold<double>(0, (sum, f) => sum + kgOf(f)) / keep.kgPerUnit,
       'dailyUse': daily,
+      'needKg': same.fold<double>(0, (sum, f) => sum + (f.needKg ?? f.dailyKg)),
       'lowStockLimit': daily * keep.warnDays,
       'stockDate': _at(now),
       'fromField': same.every((f) => f.fromField),
@@ -236,12 +246,14 @@ class FeedService {
   Future<bool> setDaily(List<FeedItem> feeds, Map<String, double> kgPerDay) {
     final batch = _db.batch();
     final now = DateTime.now();
+    final need = FeedStore.instance.needKg;
     for (final f in feeds) {
       final kg = kgPerDay[f.id];
       if (kg == null) continue;
       final daily = kg / f.kgPerUnit;
       batch.update(_items.doc(f.id), {
         'dailyUse': daily,
+        'needKg': ?need[f.id],
         'lowStockLimit': daily * f.warnDays,
         'currentStock': f.stockNow(now), // past days still count the old amount
         'stockDate': _at(now),
@@ -250,6 +262,30 @@ class FeedService {
     }
     return _commit(batch);
   }
+
+  /// The animals need [needKg] of this feed now: the daily amount follows. It
+  /// reads the newest record first, so several phones never do it twice. The
+  /// days before today still count the old amount.
+  Future<void> follow(String feedId, double needKg) => _db.runTransaction<void>((t) async {
+        final ref = _items.doc(feedId);
+        final snap = await t.get(ref);
+        if (!snap.exists) return;
+        final f = FeedItem.fromDoc(snap);
+        final before = f.needKg;
+        if (before != null && (before - needKg).abs() < 0.05) return;
+        final now = DateTime.now();
+        final daily = followNeed(f.dailyKg, before, needKg) / f.kgPerUnit;
+        t.update(ref, {
+          'dailyUse': daily,
+          'needKg': needKg,
+          'lowStockLimit': daily * f.warnDays,
+          'currentStock': f.stockNow(now),
+          'stockDate': _at(now),
+        });
+        for (final e in f.eatenDays(now)) {
+          t.set(_usageOf(feedId, e.day), _usageData(feedId, e.quantity, e.day));
+        }
+      });
 
   // ---------- Stock that goes down by itself ----------
 

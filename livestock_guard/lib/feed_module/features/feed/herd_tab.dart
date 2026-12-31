@@ -56,7 +56,6 @@ class HerdTab extends StatelessWidget {
             else
               NoteBox(S.t('herd_note'), icon: Icons.pets),
             const SizedBox(height: 12),
-            const AmountsChanged(),
             for (final a in untold)
               _AskMilk(key: ValueKey(a.id), animal: a, store: store),
             if (told.isNotEmpty)
@@ -222,56 +221,6 @@ class _AskMilkState extends State<_AskMilk> {
       ),
     );
   }
-}
-
-/// "The animals changed. Use the new daily amounts?" Yes / No. Shows nothing
-/// while the amounts still fit the animals.
-class AmountsChanged extends StatelessWidget {
-  const AmountsChanged({super.key});
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: FeedStore.instance,
-    builder: (context, _) {
-      final store = FeedStore.instance;
-      if (!store.amountsOutdated) return const SizedBox.shrink();
-      return Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              S.t('new_amount_q'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => runSave(
-                      context,
-                      () => FeedService.instance.setDaily(
-                        store.feeds,
-                        store.needKg,
-                      ),
-                    ),
-                    child: Text(S.t('yes')),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: store.keepAmounts,
-                    child: Text(S.t('no')),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    },
-  );
 }
 
 /// How many litres one animal gives per day.
