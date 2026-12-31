@@ -251,5 +251,6 @@ class HerdGroup {
   final String type;
   final int count;
   final double milkLitres; // one animal, per day
-  const HerdGroup({required this.type, required this.count, this.milkLitres = 0});
+  final List<String> ids; // which animals they are, for their names and photos
+  const HerdGroup({required this.type, required this.count, this.milkLitres = 0, this.ids = const []});
 }

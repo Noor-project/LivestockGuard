@@ -286,8 +286,8 @@ class _FeedFormScreenState extends State<FeedFormScreen> {
           const SizedBox(height: 10),
           Wrap(children: [
             PickChip(
-              label: S.t('from_pictures'),
-              icon: Icons.grid_view_outlined,
+              label: S.t('back_to_list'),
+              icon: Icons.arrow_back,
               selected: false,
               onTap: () {
                 _noLike = false;

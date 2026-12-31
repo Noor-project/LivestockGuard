@@ -12,7 +12,8 @@ class FarmAnimal {
   final String sex; // Female or Male
   final String breed; // written by the farmer, may be empty
   final DateTime? birth;
-  const FarmAnimal({this.id = '', this.tag = '', this.name = '', required this.species, this.sex = '', this.breed = '', this.birth});
+  final String photo; // address of the photo the farmer took, may be empty
+  const FarmAnimal({this.id = '', this.tag = '', this.name = '', required this.species, this.sex = '', this.breed = '', this.birth, this.photo = ''});
 
   factory FarmAnimal.fromMap(Map<String, dynamic> m, {String id = ''}) => FarmAnimal(
         id: id,
@@ -22,7 +23,11 @@ class FarmAnimal {
         sex: '${m['sex'] ?? ''}',
         breed: '${m['breed'] ?? ''}',
         birth: VaccineRecord.readDate(m['dateOfBirth']),
+        photo: '${m['imageUrl'] ?? ''}'.trim(),
       );
+
+  /// The name, or the tag when it has no name.
+  String get called => name.trim().isEmpty ? tag : name.trim();
 
   /// Whole months old, or null when the date of birth is not known.
   int? monthsOld(DateTime now) {
@@ -119,34 +124,33 @@ List<HerdGroup> buildHerd(List<FarmAnimal> animals, List<MilkInfo> milk, DateTim
   for (final kind in kAnimalKinds) {
     final mine = animals.where((a) => a.feedKind(now) == kind.key).toList();
     if (mine.isEmpty) continue;
-    final byLitres = <double, int>{};
-    void add(double litres, int n) {
-      if (n > 0) byLitres[litres] = (byLitres[litres] ?? 0) + n;
-    }
+    final byLitres = <double, List<String>>{};
+    void add(double litres, FarmAnimal a) => (byLitres[litres] ??= []).add(a.id);
 
-    var untold = mine.where((a) => a.canGiveMilk(now)).length;
-    add(0, mine.length - untold);
-    if (untold > 0) {
-      var toldMilking = 0;
-      for (final a in mine.where((a) => a.canGiveMilk(now))) {
-        final info = MilkInfo.ofAnimal(a, milk);
-        if (info == null) continue;
-        untold--;
+    final untold = <FarmAnimal>[];
+    var toldMilking = 0;
+    for (final a in mine) {
+      final info = a.canGiveMilk(now) ? MilkInfo.ofAnimal(a, milk) : null;
+      if (info != null) {
         final gives = info.milking > 0 && info.litres > 0;
         if (gives) toldMilking++;
-        add(gives ? info.litres : 0, 1);
-      }
-      // "2 give milk" from an old record: the ones that are not named yet.
-      final old = MilkInfo.ofKind(kind.key, milk);
-      if (old != null && old.litres > 0) {
-        final left = (old.milking - toldMilking).clamp(0, untold).toInt();
-        add(old.litres, left);
-        untold -= left;
+        add(gives ? info.litres : 0, a);
+      } else if (a.canGiveMilk(now)) {
+        untold.add(a);
+      } else {
+        add(0, a);
       }
     }
-    add(0, untold);
+    // "2 give milk" from an old record: the ones that are not named yet.
+    final old = MilkInfo.ofKind(kind.key, milk);
+    final oldLitres = old?.litres ?? 0;
+    final left = oldLitres > 0 ? (old!.milking - toldMilking).clamp(0, untold.length).toInt() : 0;
+    for (final (i, a) in untold.indexed) {
+      add(i < left ? oldLitres : 0, a);
+    }
     for (final litres in byLitres.keys.toList()..sort((a, b) => b.compareTo(a))) {
-      out.add(HerdGroup(type: kind.key, count: byLitres[litres]!, milkLitres: litres));
+      final ids = byLitres[litres]!;
+      out.add(HerdGroup(type: kind.key, count: ids.length, milkLitres: litres, ids: ids));
     }
   }
   return out;

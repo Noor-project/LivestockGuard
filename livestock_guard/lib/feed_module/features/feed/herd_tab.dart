@@ -119,8 +119,6 @@ class HerdTab extends StatelessWidget {
   }
 }
 
-String _nameOf(FarmAnimal a) => a.name.trim().isEmpty ? a.tag : a.name.trim();
-
 /// Picture, name, and "BF_0999, Buffalo" under it.
 class _Who extends StatelessWidget {
   final FarmAnimal a;
@@ -131,13 +129,13 @@ class _Who extends StatelessWidget {
     final kind = a.feedKind(DateTime.now()) ?? '';
     return Row(
       children: [
-        Picture(kind, size: 48),
+        Picture(kind, size: 48, photo: a.photo),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_nameOf(a), style: Theme.of(context).textTheme.titleMedium),
+              Text(a.called, style: Theme.of(context).textTheme.titleMedium),
               Text(
                 S.line([S.latin(a.tag), S.t(kind)].join(', ')),
                 style: Theme.of(context).textTheme.bodySmall,
@@ -256,7 +254,7 @@ class _MilkSheetState extends State<_MilkSheet> {
 
   @override
   Widget build(BuildContext context) => SheetBody(
-    title: _nameOf(widget.animal),
+    title: widget.animal.called,
     children: [
       Text(S.t('q_milk'), style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 12),

@@ -123,6 +123,29 @@ void main() {
     expect(n['wheat_straw'], closeTo(2.33, 0.02));
   });
 
+  test('the photo of an animal comes from the Animals page', () {
+    expect(FarmAnimal.fromMap({'species': 'Cattle', 'imageUrl': 'https://x/a.jpg'}).photo, 'https://x/a.jpg');
+    expect(FarmAnimal.fromMap({'species': 'Cattle', 'imageUrl': null}).photo, '');
+  });
+
+  test('what each animal gets adds up to the daily amounts', () {
+    FeedItem f(String kind, double daily, {String like = ''}) =>
+        FeedItem(id: '$kind-$like', name: kind, unit: 'kg', currentStock: 1, kind: kind, like: like, dailyUse: daily);
+    final feeds = [f('silage', 67), f('wheat_straw', 17), f('wanda', 18), f('', 9, like: 'wanda'), f('', 4)];
+    final each = FeedNeeds.share(herd, feeds);
+    var total = 0.0;
+    for (final (i, g) in herd.indexed) {
+      total += g.count * each[i].values.fold<double>(0, (kg, v) => kg + v);
+    }
+    expect(total, closeTo(115, 0.001));
+    expect(each[0]['wanda-']!, greaterThan(each[2]['wanda-']!)); // a cow with milk, a goat
+    // Every kind of animal has a word for one and for many.
+    for (final k in kAnimalKinds) {
+      expect(S.all(k.key).length, 3);
+      expect(S.all('${k.key}_many').length, 3);
+    }
+  });
+
   test('a cow without milk needs less wanda and no khal', () {
     final dry = FeedNeeds.one(const HerdGroup(type: 'sahiwal', count: 1));
     expect(dry['wanda'], 1);
@@ -304,6 +327,8 @@ void main() {
     expect(herdOf(farm, const []), [('nili_ravi', 3, 0.0), ('goat', 1, 0.0)]);
     expect(herdOf(farm, [gives('a', 10), gives('b', 8), gives('c', 0)]),
         [('nili_ravi', 1, 10.0), ('nili_ravi', 1, 8.0), ('nili_ravi', 1, 0.0), ('goat', 1, 0.0)]);
+    // The page shows who is in each group.
+    expect([for (final g in buildHerd(farm.take(3).toList(), [gives('a', 10), gives('c', 10)], now)) g.ids], [['a', 'c'], ['b']]);
     // The same milk is one group; a sold animal does not count any more.
     expect(herdOf([buffalo('a'), buffalo('b')], [gives('a', 9), gives('b', 9), gives('sold', 9)]), [('nili_ravi', 2, 9.0)]);
   });

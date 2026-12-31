@@ -57,6 +57,37 @@ class FeedNeeds {
     return out;
   }
 
+  /// What ONE animal of each group gets of the daily amounts: feed id -> kg.
+  /// Wanda goes by the need for strong feed, so mostly to the animals with milk;
+  /// fodder and straw go by the need for those. All animals together get exactly
+  /// the daily amounts.
+  static List<Map<String, double>> share(List<HerdGroup> herd, Iterable<FeedItem> feeds) {
+    final need = [for (final g in herd) one(g)];
+    double dry(Map<String, double> kg, Iterable<String> of) =>
+        of.fold<double>(0, (total, k) => total + (kg[k] ?? 0) * _dryOf(k));
+
+    final out = [for (final _ in herd) <String, double>{}];
+    for (final f in feeds) {
+      if (f.dailyKg <= 0) continue;
+      final parts = switch (f.kind.isEmpty ? f.like : f.kind) {
+        'wanda' || 'cotton_cake' || 'maize' => const ['wanda', 'cotton_cake'],
+        'green_fodder' || 'silage' => const ['green_fodder'],
+        'wheat_straw' => const ['wheat_straw'],
+        _ => kinds, // his own feed of an unknown sort: who eats more gets more
+      };
+      final each = [for (final n in need) dry(n, parts)];
+      var all = 0.0;
+      for (final (i, g) in herd.indexed) {
+        all += each[i] * g.count;
+      }
+      if (all <= 0) continue;
+      for (var i = 0; i < herd.length; i++) {
+        out[i][f.id] = f.dailyKg * each[i] / all;
+      }
+    }
+    return out;
+  }
+
   /// How the strong part is shared when the farmer has all of them. General
   /// estimates: most of it wanda, and little maize, because much of it is
   /// dangerous for the stomach.

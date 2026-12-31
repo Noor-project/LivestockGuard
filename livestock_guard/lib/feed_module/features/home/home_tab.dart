@@ -4,10 +4,10 @@ import '../../../widgets/app_card.dart';
 import '../../core/app_colors.dart';
 import '../../core/strings.dart';
 import '../../core/ui.dart';
+import '../feed/each_animal_screen.dart';
 import '../feed/feed_form_screen.dart';
 import '../feed/feed_item.dart';
 import '../feed/feed_needs.dart';
-import '../feed/feed_plan_screen.dart';
 import '../feed/feed_store.dart';
 import '../feed/feed_text.dart';
 import '../feed/herd_tab.dart';
@@ -57,11 +57,11 @@ class HomeTab extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _number(context, Icons.today, S.t('need_all'), today,
+              onTap: () => openScreen<void>(context, const EachAnimalScreen()))),
+          const SizedBox(width: 12),
           Expanded(child: _number(context, Icons.inventory_2_outlined, S.t('stock_now'), stock,
               warn: store.lowFeeds.isNotEmpty, onTap: onStock)),
-          const SizedBox(width: 12),
-          Expanded(child: _number(context, Icons.today, S.t('need_all'), today,
-              onTap: () => openScreen<void>(context, const FeedPlanScreen()))),
         ]),
       ),
     );
