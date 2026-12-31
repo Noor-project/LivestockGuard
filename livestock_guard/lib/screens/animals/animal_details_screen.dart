@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_colors.dart';
 import 'animal_store.dart';
+import 'edit_animal_screen.dart';
 
 class AnimalDetailsScreen extends StatelessWidget {
   const AnimalDetailsScreen({super.key, required this.animal});
@@ -15,6 +16,20 @@ class AnimalDetailsScreen extends StatelessWidget {
   static const Color _darkBorder = Color(0xFF3A5559);
   static const Color _darkText = Color(0xFFE8F0EF);
   static const Color _darkMuted = Color(0xFFB7C7C8);
+
+  Future<void> _editAnimal(BuildContext context) async {
+    final updatedAnimal = await Navigator.of(context).push<AnimalRecord>(
+      MaterialPageRoute(builder: (_) => EditAnimalScreen(animal: animal)),
+    );
+
+    if (updatedAnimal == null || !context.mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => AnimalDetailsScreen(animal: updatedAnimal),
+      ),
+    );
+  }
 
   Future<void> _deleteAnimal(BuildContext context) async {
     final l = AppLocalizations.of(context)!;
@@ -76,7 +91,8 @@ class AnimalDetailsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Unable to delete this animal. Please check your connection and try again.',
+            'Unable to delete this animal. '
+            'Please check your connection and try again.',
           ),
         ),
       );
@@ -212,7 +228,6 @@ class AnimalDetailsScreen extends StatelessWidget {
         : AppColors.primaryDark;
 
     final animalTagColor = isDarkMode ? _darkMuted : AppColors.muted;
-
     final cardColor = isDarkMode ? _darkCard : AppColors.ivory;
     final borderColor = isDarkMode ? _darkBorder : AppColors.border;
     final detailTextColor = isDarkMode ? _darkText : AppColors.primaryDark;
@@ -226,6 +241,20 @@ class AnimalDetailsScreen extends StatelessWidget {
           l.animalDetails,
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              tooltip: l.localeName == 'ur'
+                  ? 'جانور میں ترمیم کریں'
+                  : 'Edit Animal',
+              onPressed: () => _editAnimal(context),
+              icon: const Icon(Icons.edit_rounded),
+              color: Colors.white,
+              iconSize: 25,
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -342,6 +371,7 @@ class AnimalDetailsScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
+            // Delete Animal button remains unchanged.
             SizedBox(
               height: 52,
               child: OutlinedButton.icon(

@@ -216,7 +216,7 @@ class HomeTab extends StatelessWidget {
                           Expanded(
                             child: StatCard(
                               icon: Icons.pets,
-                              value: animals.length.toString(),
+                              value: loaded ? animals.length.toString() : '-',
                               label: l.myAnimals,
                               onTap: onOpenAnimals,
                             ),
@@ -225,7 +225,7 @@ class HomeTab extends StatelessWidget {
                           Expanded(
                             child: StatCard(
                               icon: Icons.vaccines_outlined,
-                              value: vaccinesDue.toString(),
+                              value: loaded ? vaccinesDue.toString() : '-',
                               label: l.vaccinesDue,
                               warn: vaccinesDue > 0,
                               onTap: onOpenDueVaccines,

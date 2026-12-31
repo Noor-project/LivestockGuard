@@ -68,7 +68,7 @@
   "feedStock": "چارے کا ذخیرہ",
   "health": "صحت",
   "vaccinesDue": "ویکسین باقی",
-  "lowFeed": "چارہ کم",
+  "lowFeed": "چارہ ",
   "overdue": "تاخیر",
   "lowStock": "ذخیرہ کم",
   "comingSoon": "جلد آ رہا ہے",
@@ -208,7 +208,7 @@
   "selectAnimalTypeAndSex": "براہِ کرم جانور کی قسم اور جنس منتخب کریں۔",
   "saving": "محفوظ کیا جا رہا ہے...",
   "saveAnimal": "جانور محفوظ کریں",
-  "vaccinationTitle": "ویکسینیشن",
+  "vaccinesDueTitle": "واجب الادا ویکسینیشن",
   "vaccinationSubtitle": "اپنے جانوروں کو بیماریوں سے محفوظ رکھیں",
   "vaccinationViewStatusFor": "ویکسینیشن کی صورتحال دیکھیں",
   "vaccinationAllAnimals": "تمام جانور",
@@ -273,7 +273,7 @@
   "vaccinationEmptyDueDescription": "اگلی خوراک کی تاریخ والی ویکسین یہاں دکھائی دے گی۔",
   "vaccinationDueSubtitle": "اپنے جانوروں کی اگلی ویکسینیشن کا خیال رکھیں۔",
   "vaccinationNextDoseLabel": "اگلی خوراک: {date}",
-  "vaccinationOverdueBy": "{days} {unit} سے ویکسینیشن کی مدت گزر چکی ہے",
+  "vaccinationOverdueBy": "\u200F{days} {unit} سے ویکسینیشن کی مدت گزر چکی ہے",
   "vaccinationDueTomorrow": "کل ویکسین لگنی ہے",
   "vaccinationDueInDays": "{days} دن بعد ویکسین لگنی ہے",
   "vaccinationDay": "دن",
@@ -306,5 +306,6 @@
   "lgBody": "آپ کو دوبارہ لاگ اِن کرنا ہوگا۔",
   "dashOffline": "آپ کا فارم لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔",
   "dashRetry": "دوبارہ کوشش کریں",
-  "locationGpsSaved": "جی پی ایس مقام محفوظ ہے"
+  "locationGpsSaved": "جی پی ایس مقام محفوظ ہے",
+  "removePhoto": "تصویر ہٹائیں"
 }

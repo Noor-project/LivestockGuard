@@ -127,8 +127,7 @@ class _FarmBody extends StatelessWidget {
         : (size == size.roundToDouble()
               ? size.toInt().toString()
               : size.toString());
-    final lat = (data['latitude'] as num?)?.toDouble();
-    final lng = (data['longitude'] as num?)?.toDouble();
+
     final created = (data['createdAt'] as Timestamp?)?.toDate();
 
     ImageProvider? photo;
@@ -181,7 +180,7 @@ class _FarmBody extends StatelessWidget {
                 label: l.location,
                 value: location.isEmpty ? l.notSet : location,
                 // A small note instead of raw numbers
-                note: (lat != null && lng != null) ? l.locationGpsSaved : null,
+                note: null,
               ),
               const Divider(height: 1),
               // Owner details come from the users collection

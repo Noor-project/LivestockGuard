@@ -184,10 +184,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get needsAttention => 'Needs attention today';
 
   @override
-  String get myAnimals => 'My animals';
+  String get myAnimals => 'My Animals';
 
   @override
-  String get addAnimal => 'Add animal';
+  String get addAnimal => 'Add Animal';
 
   @override
   String get vaccines => 'Vaccines';
@@ -202,7 +202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vaccinesDue => 'Vaccines due';
 
   @override
-  String get lowFeed => 'Low feed';
+  String get lowFeed => 'Feed alerts';
 
   @override
   String get overdue => 'Overdue';
@@ -617,7 +617,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveAnimal => 'Save Animal';
 
   @override
-  String get vaccinationTitle => 'Vaccination';
+  String get vaccinesDueTitle => 'Vaccines Due';
 
   @override
   String get vaccinationSubtitle => 'Keep your animals protected';
