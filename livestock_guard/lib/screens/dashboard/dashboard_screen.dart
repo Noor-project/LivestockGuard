@@ -307,91 +307,105 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final l = AppLocalizations.of(context)!;
     final p = _profile;
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          // Tab 0: Home.
-          HomeTab(
-            profile: p,
-            loadFailed: _loadFailed,
-            hasFeed: _hasFeed,
-            guideHidden: _guideHidden,
-            onHideGuide: _hideGuide,
-            onRetry: _retry,
-            onOpenFarm: _openFarm,
-            onOpenFeed: _openFeedTab,
+    return PopScope(
+      // On Home the back button closes the app. On the other tabs it goes to Home.
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
 
-            // Khadija's Reminders screen (low feed and due vaccines).
-            onOpenReminders: () {
-              _openScreen(const RemindersScreen());
-            },
+        setState(() {
+          _tab = 0;
+        });
 
-            onAddAnimal: () {
-              _openScreen(const AddAnimalScreen());
-            },
+        // Back on Home: check again if feed was added.
+        _checkFeed();
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            // Tab 0: Home.
+            HomeTab(
+              profile: p,
+              loadFailed: _loadFailed,
+              hasFeed: _hasFeed,
+              guideHidden: _guideHidden,
+              onHideGuide: _hideGuide,
+              onRetry: _retry,
+              onOpenFarm: _openFarm,
+              onOpenFeed: _openFeedTab,
 
-            // Opens as its own screen, so it keeps the back arrow.
-            onOpenAnimals: () {
-              _openScreen(const AnimalsScreen());
-            },
+              // Khadija's Reminders screen (low feed and due vaccines).
+              onOpenReminders: () {
+                _openScreen(const RemindersScreen());
+              },
 
-            onOpenVaccination: () {
-              _openScreen(const VaccinationScreen());
-            },
+              onAddAnimal: () {
+                _openScreen(const AddAnimalScreen());
+              },
 
-            onOpenDueVaccines: () {
-              _openScreen(const VaccinesDueScreen());
-            },
-          ),
+              // Opens as its own screen, so it keeps the back arrow.
+              onOpenAnimals: () {
+                _openScreen(const AnimalsScreen());
+              },
 
-          // Tab 1: Animals (Minahal's part). It is a bottom tab: no back arrow.
-          const AnimalsScreen(showBack: false),
+              onOpenVaccination: () {
+                _openScreen(const VaccinationScreen());
+              },
 
-          // Tab 2: Feed module (Khadija's part).
-          const FeedModule(),
+              onOpenDueVaccines: () {
+                _openScreen(const VaccinesDueScreen());
+              },
+            ),
 
-          // Tab 3: Profile.
-          ProfileTab(
-            profile: p,
-            onOpenFarm: _openFarm,
-            onEditProfile: _editProfile,
-            onLogout: _confirmLogout,
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) {
-          setState(() {
-            _tab = index;
-          });
+            // Tab 1: Animals (Minahal's part). It is a bottom tab: no back arrow.
+            const AnimalsScreen(showBack: false),
 
-          // Coming back to Home: check again if feed was added.
-          if (index == 0) _checkFeed();
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l.home,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.pets_outlined),
-            selectedIcon: const Icon(Icons.pets),
-            label: l.animals,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.grass),
-            selectedIcon: const Icon(Icons.grass),
-            label: l.feed,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: l.profile,
-          ),
-        ],
+            // Tab 2: Feed module (Khadija's part).
+            const FeedModule(),
+
+            // Tab 3: Profile.
+            ProfileTab(
+              profile: p,
+              onOpenFarm: _openFarm,
+              onEditProfile: _editProfile,
+              onLogout: _confirmLogout,
+            ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (index) {
+            setState(() {
+              _tab = index;
+            });
+
+            // Coming back to Home: check again if feed was added.
+            if (index == 0) _checkFeed();
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: l.home,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.pets_outlined),
+              selectedIcon: const Icon(Icons.pets),
+              label: l.animals,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.grass),
+              selectedIcon: const Icon(Icons.grass),
+              label: l.feed,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: l.profile,
+            ),
+          ],
+        ),
       ),
     );
   }
