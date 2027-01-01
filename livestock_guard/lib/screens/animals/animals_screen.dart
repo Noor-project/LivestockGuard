@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_colors.dart';
@@ -127,296 +128,303 @@ class _AnimalsScreenState extends State<AnimalsScreen> {
     final animals = _filteredAnimals;
     final colors = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAddAnimal,
-        tooltip: l.addAnimal,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        child: const Icon(Icons.add_rounded, size: 28),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.primary,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: false,
-              floating: false,
-              snap: false,
-              automaticallyImplyLeading: false,
-              toolbarHeight: 84,
-              backgroundColor: AppColors.primary,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(24),
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        floatingActionButton: FloatingActionButton(
+          onPressed: _openAddAnimal,
+          tooltip: l.addAnimal,
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          child: const Icon(Icons.add_rounded, size: 28),
+        ),
+        body: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                pinned: false,
+                floating: false,
+                snap: false,
+                automaticallyImplyLeading: false,
+                toolbarHeight: 84,
+                backgroundColor: AppColors.primary,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                titleSpacing: 0,
+                title: Padding(
+                  // Keep the title aligned when the back arrow is hidden.
+                  padding: EdgeInsets.only(
+                    left: widget.showBack ? 0 : 18,
+                    right: 18,
+                  ),
+                  child: Row(
+                    children: [
+                      if (widget.showBack) ...[
+                        _HeaderButton(
+                          icon: Icons.arrow_back_rounded,
+                          onTap: _goBack,
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              // Capitalize "Animals" in the header.
+                              l.myAnimals,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              l.manageLivestock,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              titleSpacing: 0,
-              title: Padding(
-                // Keep the title aligned when the back arrow is hidden.
-                padding: EdgeInsets.only(
-                  left: widget.showBack ? 0 : 18,
-                  right: 18,
-                ),
-                child: Row(
-                  children: [
-                    if (widget.showBack) ...[
-                      _HeaderButton(
-                        icon: Icons.arrow_back_rounded,
-                        onTap: _goBack,
+
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _animals.length == 1
+                            ? l.animalOnFarm(_animals.length)
+                            : l.animalsOnFarm(_animals.length),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
+                      const SizedBox(height: 14),
+
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+                        children: _categories.map((category) {
+                          final species = category['species']!;
+                          final selected = _selectedSpecies == species;
+
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                right: 8,
+                                bottom: 10,
+                              ),
+                              child: _AnimalCategoryCard(
+                                name: _categoryName(species, l),
+                                imagePath: category['image']!,
+                                count: _countFor(species),
+                                selected: selected,
+                                onTap: () {
+                                  setState(() {
+                                    _selectedSpecies = selected
+                                        ? 'All'
+                                        : species;
+                                  });
+                                },
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Row(
                         children: [
-                          Text(
-                            // Capitalize "Animals" in the header.
-                            l.myAnimals,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w900,
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                hintText: l.searchNameOrTag,
+                                hintStyle: TextStyle(
+                                  fontSize: 13,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  color: colors.onSurfaceVariant,
+                                  size: 23,
+                                ),
+                                filled: true,
+                                fillColor: colors.surface,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            l.manageLivestock,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          const SizedBox(width: 9),
+                          PopupMenuButton<String>(
+                            initialValue: _selectedSpecies,
+                            onSelected: (value) {
+                              setState(() {
+                                _selectedSpecies = value;
+                              });
+                            },
+                            color: colors.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            itemBuilder: (context) => [
+                              PopupMenuItem(
+                                value: 'All',
+                                child: Text(l.allCategories),
+                              ),
+                              PopupMenuItem(
+                                value: 'Cattle',
+                                child: Text(l.cattle),
+                              ),
+                              PopupMenuItem(
+                                value: 'Buffalo',
+                                child: Text(l.buffaloes),
+                              ),
+                              PopupMenuItem(
+                                value: 'Goat',
+                                child: Text(l.goats),
+                              ),
+                            ],
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 15,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.filter_list_rounded,
+                                    color: colors.onSurface,
+                                    size: 19,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    _selectedSpecies == 'All'
+                                        ? l.allAnimals
+                                        : _categoryName(_selectedSpecies, l),
+                                    style: TextStyle(
+                                      color: colors.onSurface,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    color: colors.onSurface,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
 
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _animals.length == 1
-                          ? l.animalOnFarm(_animals.length)
-                          : l.animalsOnFarm(_animals.length),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+                      const SizedBox(height: 22),
 
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: _categories.map((category) {
-                        final species = category['species']!;
-                        final selected = _selectedSpecies == species;
-
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              right: 8,
-                              bottom: 10,
-                            ),
-                            child: _AnimalCategoryCard(
-                              name: _categoryName(species, l),
-                              imagePath: category['image']!,
-                              count: _countFor(species),
-                              selected: selected,
-                              onTap: () {
-                                setState(() {
-                                  _selectedSpecies = selected ? 'All' : species;
-                                });
-                              },
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(
-                              hintText: l.searchNameOrTag,
-                              hintStyle: TextStyle(
-                                fontSize: 13,
-                                color: colors.onSurfaceVariant,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                color: colors.onSurfaceVariant,
-                                size: 23,
-                              ),
-                              filled: true,
-                              fillColor: colors.surface,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: colors.outlineVariant,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: colors.outlineVariant,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: AppColors.primary,
-                                  width: 1.5,
-                                ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _selectedSpecies == 'All'
+                                  ? l.yourAnimals
+                                  : _categoryName(_selectedSpecies, l),
+                              style: TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900,
+                                color: colors.onSurface,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 9),
-                        PopupMenuButton<String>(
-                          initialValue: _selectedSpecies,
-                          onSelected: (value) {
-                            setState(() {
-                              _selectedSpecies = value;
-                            });
-                          },
-                          color: colors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 'All',
-                              child: Text(l.allCategories),
-                            ),
-                            PopupMenuItem(
-                              value: 'Cattle',
-                              child: Text(l.cattle),
-                            ),
-                            PopupMenuItem(
-                              value: 'Buffalo',
-                              child: Text(l.buffaloes),
-                            ),
-                            PopupMenuItem(value: 'Goat', child: Text(l.goats)),
-                          ],
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 15,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.filter_list_rounded,
-                                  color: colors.onSurface,
-                                  size: 19,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  _selectedSpecies == 'All'
-                                      ? l.allAnimals
-                                      : _categoryName(_selectedSpecies, l),
-                                  style: TextStyle(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: colors.onSurface,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _selectedSpecies == 'All'
-                                ? l.yourAnimals
-                                : _categoryName(_selectedSpecies, l),
+                          Text(
+                            '${animals.length} ${l.found}',
                             style: TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w900,
-                              color: colors.onSurface,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
-                        ),
-                        Text(
-                          '${animals.length} ${l.found}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                ),
-              ),
-            ),
-
-            if (animals.isEmpty)
-              SliverToBoxAdapter(
-                child: _EmptyAnimals(
-                  hasSearch:
-                      _searchController.text.trim().isNotEmpty ||
-                      _selectedSpecies != 'All',
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final animal = animals[index];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _AnimalListItem(
-                        animal: animal,
-                        onTap: () => _openAnimalDetails(animal),
+                        ],
                       ),
-                    );
-                  }, childCount: animals.length),
+                      const SizedBox(height: 14),
+                    ],
+                  ),
                 ),
               ),
-          ],
+
+              if (animals.isEmpty)
+                SliverToBoxAdapter(
+                  child: _EmptyAnimals(
+                    hasSearch:
+                        _searchController.text.trim().isNotEmpty ||
+                        _selectedSpecies != 'All',
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final animal = animals[index];
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _AnimalListItem(
+                          animal: animal,
+                          onTap: () => _openAnimalDetails(animal),
+                        ),
+                      );
+                    }, childCount: animals.length),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -432,15 +440,18 @@ class _HeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.18),
+      color: Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
+        hoverColor: Colors.white.withValues(alpha: 0.12),
+        splashColor: Colors.white.withValues(alpha: 0.16),
+        highlightColor: Colors.white.withValues(alpha: 0.08),
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Icon(icon, color: Colors.white, size: 23),
+          child: Icon(icon, color: Colors.white, size: 26),
         ),
       ),
     );
