@@ -13,6 +13,7 @@ import 'features/alerts/reminders_screen.dart';
 import 'features/alerts/vaccine_record.dart';
 import 'features/feed/alarm_plan.dart';
 import 'features/feed/feed_service.dart';
+import 'features/feed/feed_stock_screen.dart';
 import 'features/feed/feed_store.dart';
 import 'features/feed/feed_tab.dart';
 import 'features/feed/herd_tab.dart';
@@ -27,7 +28,7 @@ export 'features/alerts/reminders_screen.dart' show RemindersScreen;
 ///   await FeedModule.stop();                 // before logout
 ///   const FeedModule()              // the page of the Schedule tab
 ///   openLowFeed(context)            // "Low feed" card: only what is low
-///   openFeed(context, tab: 2)       // "Feed stock" action: every feed
+///   openFeedStock(context)          // "Feed stock" action: name, kg and days
 ///   const LowFeedNumber()           // the number on the "Low feed" card
 ///   const VaccineDueNumber()        // the number on the "Vaccines due" card
 ///   const FeedAttention()           // rows for "Needs attention today": low
@@ -250,6 +251,9 @@ Future<void> openFeed(BuildContext context, {int tab = 0}) =>
 
 /// Only the feeds that are running low.
 Future<void> openLowFeed(BuildContext context) => openScreen<void>(context, const LowFeedScreen());
+
+/// Every feed with its kg and days, only to read.
+Future<void> openFeedStock(BuildContext context) => openScreen<void>(context, const FeedStockScreen());
 
 /// How many feeds are low now. Use it in place of a fixed number.
 class LowFeedNumber extends StatelessWidget {

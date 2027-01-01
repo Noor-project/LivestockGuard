@@ -138,6 +138,7 @@ class S {
 
     // Home
     'todays_feed': ['Rozana ki miqdar', 'روزانہ کی مقدار', 'Daily amounts'],
+    'feed_stock': ['Feed ka stock', 'چارے کا اسٹاک', 'Feed stock'],
     'stock_now': ['Abhi stock mein', 'ابھی اسٹاک میں', 'In stock now'],
     'need_all': ['Aaj ka zaroori chara', 'آج کا ضروری چارہ', 'Required feed for today'],
     'each_title': ['Har janwar ka chara', 'ہر جانور کا چارہ', 'Feed for each animal'],

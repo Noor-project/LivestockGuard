@@ -58,7 +58,10 @@ class FeedTab extends StatelessWidget {
 /// opens its own page with everything else.
 class FeedRow extends StatelessWidget {
   final FeedItem f;
-  const FeedRow(this.f, {super.key});
+
+  /// Only to read: name, kg and days, no button and no tap.
+  final bool plain;
+  const FeedRow(this.f, {super.key, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +71,7 @@ class FeedRow extends StatelessWidget {
     final color = context.colors.forStock(low: low, days: days, fine: context.colors.good);
     final theme = Theme.of(context).textTheme;
     return InkWell(
-      onTap: () => openScreen<void>(context, FeedDetailScreen(feedId: f.id)),
+      onTap: plain ? null : () => openScreen<void>(context, FeedDetailScreen(feedId: f.id)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
@@ -77,7 +80,7 @@ class FeedRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(f.name, style: theme.titleMedium),
-              Text(f.fromField ? S.t('from_field') : fmtStock(f, now), style: theme.bodySmall),
+              Text(f.fromField ? S.t('from_field') : (plain ? fmtKg(f.stockNow(now) * f.kgPerUnit) : fmtStock(f, now)), style: theme.bodySmall),
               if (!f.fromField)
                 Row(children: [
                   if (low) ...[Icon(Icons.warning_amber_rounded, size: 18, color: color), const SizedBox(width: 4)],
@@ -88,8 +91,10 @@ class FeedRow extends StatelessWidget {
                 ]),
             ]),
           ),
-          const SizedBox(width: 8),
-          if (f.fromField)
+          if (!plain) const SizedBox(width: 8),
+          if (plain)
+            const SizedBox.shrink()
+          else if (f.fromField)
             Icon(Icons.chevron_right, color: context.colors.primary)
           else
             OutlinedButton(
