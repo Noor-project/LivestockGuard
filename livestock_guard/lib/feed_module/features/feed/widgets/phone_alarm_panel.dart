@@ -5,10 +5,9 @@ import '../../../core/strings.dart';
 import '../../../core/ui.dart';
 
 /// Tells the farmer whether phone alerts can come, and fixes it with one tap.
-/// With [onlyWhenOff] it is not there at all while everything works.
+/// On the Home page FeedAttention asks for the permission.
 class PhoneAlarmPanel extends StatelessWidget {
-  final bool onlyWhenOff;
-  const PhoneAlarmPanel({super.key, this.onlyWhenOff = false});
+  const PhoneAlarmPanel({super.key});
 
   Future<void> _test(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -22,7 +21,7 @@ class PhoneAlarmPanel extends StatelessWidget {
     return ValueListenableBuilder<bool?>(
       valueListenable: PhoneAlarms.allowed,
       builder: (context, allowed, _) {
-        if (allowed == null || (allowed && onlyWhenOff)) return const SizedBox.shrink();
+        if (allowed == null) return const SizedBox.shrink();
         if (!allowed) {
           return Column(children: [
             NoteBox(S.t('alarm_off'),

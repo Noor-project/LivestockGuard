@@ -12,4 +12,19 @@ class Prefs {
       mann.value = p.getBool('feed_mann') ?? true;
     } catch (_) {}
   }
+
+  /// Whether the farmer of this farm was already asked about phone alerts.
+  static Future<bool> askedAlerts(String farmId) async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool('feed_asked_$farmId') ?? false;
+    } catch (_) {
+      return true; // cannot be remembered: better not to ask every time
+    }
+  }
+
+  static Future<void> setAskedAlerts(String farmId) async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool('feed_asked_$farmId', true);
+    } catch (_) {}
+  }
 }

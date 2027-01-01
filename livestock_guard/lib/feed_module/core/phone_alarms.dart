@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 /// Talks to the Android alarm code (android/.../Alarms.kt).
 /// On the web nothing here runs; alerts are then seen inside the app.
@@ -12,6 +13,7 @@ class PhoneAlarms {
   static final ValueNotifier<bool?> allowed = ValueNotifier<bool?>(null);
   static String _maker = '';
   static String _lastSync = '';
+  static AppLifecycleListener? _onResume;
 
   static Future<T?> _call<T>(String method, [Object? value]) async {
     if (!supported) return null;
@@ -24,6 +26,9 @@ class PhoneAlarms {
   }
 
   static Future<void> refresh() async {
+    if (!supported) return;
+    // Back in the app after the question of Android: look again.
+    _onResume ??= AppLifecycleListener(onResume: refresh);
     final s = await _call<Map<Object?, Object?>>('status');
     if (s == null) return;
     _maker = '${s['maker'] ?? ''}';

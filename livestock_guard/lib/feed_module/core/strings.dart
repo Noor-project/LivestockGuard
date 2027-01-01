@@ -271,6 +271,12 @@ class S {
     'buy_advice': ['{q} bacha hai. {b} khareedein to {d} din chalega.', '{q} بچا ہے۔ {b} خریدیں تو {d} دن چلے گا۔', '{q} left. Buy {b} to last {d} days.'],
     'phone_ok': ['App band ho to bhi alert subah 9 baje aayega.', 'ایپ بند ہو تو بھی الرٹ صبح 9 بجے آئے گا۔', 'Alerts come at 9 am even when the app is closed.'],
     'alarm_off': ['Phone par alert abhi band hain', 'فون پر الرٹ ابھی بند ہیں', 'Phone alerts are off'],
+    'ask_alerts': ['Notification aur alert ki ijazat dein?', 'نوٹیفکیشن اور الرٹ کی اجازت دیں؟', 'Allow notifications and alerts?'],
+    'ask_alerts_text': [
+      'Feed khatam hone se pehle aur vaccine ke din phone aapko batayega, app band ho to bhi.',
+      'چارہ ختم ہونے سے پہلے اور ویکسین کے دن فون آپ کو بتائے گا، ایپ بند ہو تو بھی۔',
+      'Your phone tells you before feed runs out and when a vaccination is due, even when the app is closed.'
+    ],
     'alarm_allow': ['Alert ki ijazat dein', 'الرٹ کی اجازت دیں', 'Allow alerts'],
     'battery_tip': ['Ye phone battery bachane ke liye alert rok sakta hai. Phone settings > Battery mein "No restrictions" chunein, aur Autostart on karein.', 'یہ فون بیٹری بچانے کے لیے الرٹ روک سکتا ہے۔ فون سیٹنگز کی Battery میں "No restrictions" چنیں اور Autostart آن کریں۔', 'This phone may stop alerts to save battery. In phone settings > Battery choose "No restrictions" and turn on Autostart.'],
     'phone_settings': ['Phone settings kholein', 'فون سیٹنگز کھولیں', 'Open phone settings'],

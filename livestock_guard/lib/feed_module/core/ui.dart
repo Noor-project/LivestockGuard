@@ -106,7 +106,7 @@ Future<bool> runSave(BuildContext context, Future<bool> Function() job,
   }
 }
 
-Future<bool> confirm(BuildContext context, {required String title, String? text, String? yes, Widget? body, bool danger = false}) async {
+Future<bool> confirm(BuildContext context, {required String title, String? text, String? yes, String? no, Widget? body, bool danger = false}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => FeedScope(
@@ -115,7 +115,7 @@ Future<bool> confirm(BuildContext context, {required String title, String? text,
       title: Text(title),
       content: body ?? (text == null ? null : Text(text)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(S.t('cancel'), style: const TextStyle(fontSize: 15))),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no ?? S.t('cancel'), style: const TextStyle(fontSize: 15))),
         FilledButton(
           style: FilledButton.styleFrom(
             minimumSize: const Size(96, 48),

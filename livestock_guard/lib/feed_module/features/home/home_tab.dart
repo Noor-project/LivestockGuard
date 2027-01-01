@@ -14,7 +14,6 @@ import '../feed/herd_tab.dart';
 import '../feed/stock_setup_screen.dart';
 import '../feed/store_view.dart';
 import '../feed/widgets/buy_sheet.dart';
-import '../feed/widgets/phone_alarm_panel.dart';
 import '../feed/widgets/picture.dart';
 import '../feed/widgets/stock_check.dart';
 
@@ -31,7 +30,6 @@ class HomeTab extends StatelessWidget {
           final low = store.lowFeeds.any((f) => f.dailyUse > 0);
           return PageBody(children: [
             const StoreProblem(),
-            const PhoneAlarmPanel(onlyWhenOff: true),
             if (store.animals.isEmpty) _addAnimals(context),
             _summary(context, store),
             // Only feeds the farmer has added himself.

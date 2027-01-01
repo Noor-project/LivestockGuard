@@ -3,11 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/app_colors.dart';
+import 'core/app_theme.dart';
 import 'core/phone_alarms.dart';
 import 'core/prefs.dart';
 import 'core/strings.dart';
 import 'core/ui.dart';
 import 'features/alerts/alert_store.dart';
+import 'features/alerts/ask_alerts.dart';
 import 'features/alerts/farm_alert.dart';
 import 'features/alerts/reminders_screen.dart';
 import 'features/alerts/vaccine_record.dart';
@@ -32,7 +34,7 @@ export 'features/alerts/reminders_screen.dart' show RemindersScreen;
 ///   const LowFeedNumber()           // the number on the "Low feed" card
 ///   const VaccineDueNumber()        // the number on the "Vaccines due" card
 ///   const FeedAttention()           // rows for "Needs attention today": low
-///                                   // feed and due vaccinations
+///                                   // feed, due vaccinations, "Allow alerts"
 ///   const RemindersScreen()         // the page behind the "Reminders" tile
 class FeedModule extends StatefulWidget {
   /// 0 = Today, 1 = Herd, 2 = Stock
@@ -157,6 +159,16 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _openedFromAlert());
   }
 
+  /// Another tab of the app was chosen: next time Feed opens on Today again,
+  /// not on the part that was open last.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.showBack || Visibility.of(context)) return;
+    _tab = 0;
+    _opened.add(0);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -167,7 +179,6 @@ class _FeedModuleState extends State<FeedModule> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     FeedStore.instance.tick(); // a new day may have started
-    PhoneAlarms.refresh(); // the permission may have changed
     _openedFromAlert();
   }
 
@@ -276,14 +287,17 @@ class AlertCounts extends StatelessWidget {
   const AlertCounts({super.key, required this.builder});
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: AlertStore.instance,
-        builder: (context, _) {
-          final alerts = AlertStore.instance;
-          final feed = FeedStore.instance;
-          return builder(context, feed.ready ? '${feed.lowFeeds.length}' : '-',
-              alerts.vaccinesReady ? '${alerts.vaccinesDue}' : '-');
-        },
+  // It is at the top of Home, so the question about alerts is asked from here.
+  Widget build(BuildContext context) => AskAlerts(
+        child: ListenableBuilder(
+          listenable: AlertStore.instance,
+          builder: (context, _) {
+            final alerts = AlertStore.instance;
+            final feed = FeedStore.instance;
+            return builder(context, feed.ready ? '${feed.lowFeeds.length}' : '-',
+                alerts.vaccinesReady ? '${alerts.vaccinesDue}' : '-');
+          },
+        ),
       );
 }
 
@@ -312,15 +326,21 @@ class FeedAttention extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([AlertStore.instance, S.lang]),
+        listenable: Listenable.merge([AlertStore.instance, S.lang, PhoneAlarms.allowed]),
         builder: (context, _) {
           final lang = S.lang.value == 'en' ? 'en' : 'ur';
           final alerts = AlertStore.instance.alerts;
-          if (alerts.isEmpty) {
+          final off = PhoneAlarms.allowed.value == false; // only on a phone
+          if (alerts.isEmpty && !off) {
             if (!FeedStore.instance.ready) return const SizedBox.shrink();
             return _card(context, Icons.check, S.tIn(lang, 'all_fine'), null, null, null);
           }
           return Column(mainAxisSize: MainAxisSize.min, children: [
+            if (off) ...[
+              _card(context, Icons.notifications_off_outlined, S.tIn(lang, 'alarm_off'), null,
+                  _allow(context, lang), PhoneAlarms.ask),
+              if (alerts.isNotEmpty) const SizedBox(height: 12),
+            ],
             for (final (i, a) in alerts.indexed) ...[
               if (i > 0) const SizedBox(height: 12),
               _card(context, a.isVaccine ? Icons.vaccines_outlined : Icons.grass, a.title(lang), a.subtitle(lang),
@@ -365,6 +385,17 @@ class FeedAttention extends StatelessWidget {
       ),
     );
   }
+
+  /// Gone as soon as the farmer has allowed the alerts of the phone.
+  Widget _allow(BuildContext context, String lang) => FilledButton(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFamilyFallback: kFeedFont),
+        ),
+        onPressed: PhoneAlarms.ask,
+        child: Text(S.tIn(lang, 'alarm_allow')),
+      );
 
   Widget _chip(BuildContext context, FarmAlert a, String lang) {
     final c = context.colors;
