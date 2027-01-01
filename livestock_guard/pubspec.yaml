@@ -52,6 +52,7 @@ flutter_launcher_icons:
   image_path: "assets/logo.png"
   adaptive_icon_background: "#F8F6ED"
   adaptive_icon_foreground: "assets/logo.png"
+  adaptive_icon_foreground_inset: 24
   web:
     generate: true
     image_path: "assets/logo.png"
